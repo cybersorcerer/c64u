@@ -19,6 +19,14 @@ A command-line interface for controlling the [Commodore C64 Ultimate](https://co
 - **Agent Skills**: Portable C64 knowledge packs for AI coding agents — Claude Code, opencode, pi, Hermes and others
 - **Ultimate Wedge**: A cartridge that adds directory, load, save, copy, text-viewing, disk-mount, memory-dump and REU-image commands to stock BASIC, straight onto the Ultimate filesystem
 
+## What's New in v1.2.1
+
+**Changed**
+
+- `c64u machine sendkey --help` lists the cursor escapes `\cup`, `\cdn`, `\cleft` and `\cright`,
+  and says that `\stop` does not stop a running BASIC program — `c64u machine input
+  tap:run_stop` does. The README now covers `machine input` next to `sendkey`.
+
 ## What's New in v1.2.0
 
 Most of this needs firmware 1.2.1 on the C64 Ultimate; the commands say so when the device is
