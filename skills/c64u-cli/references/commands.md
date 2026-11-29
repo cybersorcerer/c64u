@@ -130,7 +130,9 @@ c64u machine write-mem 0400 08050c0c0f      # "HELLO" in screen codes at the top
 **`sendkey`** converts a string to PETSCII and injects it into the keyboard buffer at `$0277`.
 Escapes: `\n` Return, `\f1`-`\f8` function keys, `\clr`, `\del`, `\stop`, `\home`, `\cup`,
 `\cdn`, `\cleft`, `\cright`. Strings longer than 10 characters are sent in chunks with
-`--delay` milliseconds between them (default 100).
+`--delay` milliseconds between them (default 100). Only programs that read the buffer see
+them: `\stop` leaves a running BASIC program running, `machine input tap:run_stop` breaks it
+(checked on a C64 Ultimate, firmware 1.2.1).
 
 ## Running programs
 

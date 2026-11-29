@@ -54,10 +54,10 @@ func TestResolveDevice(t *testing.T) {
 			wantHost: "old.local", wantPort: 81, wantDevice: "",
 		},
 		{
-			name:       "an explicit host outranks the device it would have used",
-			cfg:        Config{Host: "one-off.local", Port: 80, Devices: devices, Default: "cellar"},
-			flagHost:   "one-off.local",
-			wantHost:   "one-off.local", wantPort: 8080, wantDevice: "cellar",
+			name:     "an explicit host outranks the device it would have used",
+			cfg:      Config{Host: "one-off.local", Port: 80, Devices: devices, Default: "cellar"},
+			flagHost: "one-off.local",
+			wantHost: "one-off.local", wantPort: 8080, wantDevice: "cellar",
 		},
 	}
 

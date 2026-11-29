@@ -622,9 +622,35 @@ may be written as `0400`, `$0400` or `0x0400`, and are checked before the
 request goes out — the device answers an invalid address with data from
 somewhere rather than an error.
 
-**Keyboard injection** (`sendkey`) converts ASCII strings to PETSCII and injects them into the C64 keyboard buffer via DMA. Strings longer than 10 characters are sent in chunks (default 100ms delay). Escape sequences: `\n` (Return), `\f1`–`\f8` (F1–F8), `\clr`, `\del`, `\home`, `\cup` (cursor up), `\cdn` (cursor down), `\cleft` (cursor left), `\cright` (cursor right).
+**Typing into the keyboard buffer** (`sendkey`) converts ASCII to PETSCII and writes it into
+the KERNAL keyboard buffer at `$0277` via DMA - ten keystrokes at a time, with `--delay`
+milliseconds (default 100) between chunks so the KERNAL can drain them. Lowercase arrives as
+uppercase, `^` and `_` stand in for the up and left arrows, and an unknown character is
+refused. Escape sequences: `\n` (Return), `\f1`–`\f8` (F1–F8), `\clr`, `\home`, `\del`,
+`\stop` (RUN/STOP), `\cup` (cursor up), `\cdn` (cursor down), `\cleft` (cursor left),
+`\cright` (cursor right). Only programs that read the buffer see this: the BASIC prompt,
+`INPUT`, `GET`.
 
-> **Note — `\stop` (RUN/STOP):** The sequence `\stop` writes PETSCII `$03` into the keyboard buffer. This only works when the C64 is idle (e.g. at the BASIC prompt or waiting for `INPUT`). While a BASIC program is running, the BASIC ROM reads the RUN/STOP state directly from the CIA1 hardware register at `$DC01` — not from the keyboard buffer. DMA writes cannot reach I/O-mapped CIA registers, so `\stop` has no effect on a running program.
+**Pressing keys at the hardware level** (`input`) drives the key matrix, the joystick ports
+and a 1351 mouse instead, so games, the Ultimate menu and its machine code monitor see the
+input too. Each argument is one event - `press:`, `release:`, `tap:`, `release-all` - and
+one call is applied as a whole; `c64u machine input --help` lists the key names.
+
+```bash
+c64u machine input tap:run_stop                # stop a running BASIC program
+c64u machine input tap:commodore+o             # C= + O
+c64u machine input press:joy2:up+fire          # hold joystick 2 up with fire
+c64u machine input release-all                 # let go of everything injected
+```
+
+It needs the Ultimate 64 input hardware: a C64 Ultimate on firmware 1.2.0 (the mouse on
+1.2.1), or an Ultimate 64 on 3.15. On an Ultimate II cartridge the keyboard belongs to the
+real C64, so only `sendkey` is left there.
+
+> **Note — `\stop` (RUN/STOP):** `\stop` puts PETSCII `$03` into the keyboard buffer, which
+> only does something while the C64 waits for input. A running BASIC program checks RUN/STOP
+> on the key matrix, not in the buffer, so it keeps running - use `input tap:run_stop`
+> there, which gives `BREAK IN …`.
 
 #### Switching Off and On Over the Network
 

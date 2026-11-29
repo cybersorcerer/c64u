@@ -524,8 +524,15 @@ Escape sequences:
   \del    DEL
   \stop   RUN/STOP
   \home   HOME
+  \cup    Cursor up
+  \cdn    Cursor down
+  \cleft  Cursor left
+  \cright Cursor right
 
 Strings longer than 10 characters are sent in chunks with --delay ms between them.
+
+Only programs that read the keyboard buffer see these keystrokes. \stop does not
+stop a running BASIC program; 'machine input tap:run_stop' does.
 
 Examples:
   c64u machine sendkey "A"
