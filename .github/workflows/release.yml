@@ -132,10 +132,7 @@ jobs:
           java-version: '21'
 
       - name: Install Kick Assembler
-        run: |
-          curl -fsSL -o /tmp/kickass.zip https://theweb.dk/KickAssembler/KickAssembler.zip
-          mkdir -p /tmp/kickass
-          unzip -q /tmp/kickass.zip -d /tmp/kickass
+        uses: ./.github/actions/kickassembler
 
       - name: Verify and package skills
         run: make -C skills dist KICKASS=/tmp/kickass/KickAss.jar
@@ -163,10 +160,7 @@ jobs:
           go-version: '1.25'
 
       - name: Install Kick Assembler
-        run: |
-          curl -fsSL -o /tmp/kickass.zip https://theweb.dk/KickAssembler/KickAssembler.zip
-          mkdir -p /tmp/kickass
-          unzip -q /tmp/kickass.zip -d /tmp/kickass
+        uses: ./.github/actions/kickassembler
 
       - name: Build the cartridge
         run: make -C c64/wedge KICKASS=/tmp/kickass/KickAss.jar

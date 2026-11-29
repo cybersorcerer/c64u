@@ -994,9 +994,14 @@ The GitHub Action builds automatically for all platforms and creates a GitHub Re
 > Windows needs no cgo either: Ebiten and oto reach the system libraries directly. Everything
 > else, the TUI and the debugger included, works everywhere.
 
-The skill archives are built by the same tag push. That job downloads Kick Assembler and
-assembles every example first, so a broken example fails the release instead of shipping. Build
-them locally with `make -C skills dist`.
+The skill archives are built by the same tag push. That job assembles every example with Kick
+Assembler first, so a broken example fails the release instead of shipping. Build them locally
+with `make -C skills dist`.
+
+Kick Assembler comes from a cache that the `Kick Assembler cache` workflow keeps on `main`,
+because theweb.dk often answers scripts with a "One moment, please..." page instead of the zip.
+If that cache is gone, run the workflow by hand (Actions → Kick Assembler cache → Run workflow)
+before tagging.
 
 ## Troubleshooting
 

@@ -1,0 +1,17 @@
+name: Kick Assembler cache
+
+# A release starts from a tag, and a tag run can only restore caches made on main.
+# GitHub also drops a cache nobody has read for 7 days. This keeps the Kick
+# Assembler copy alive on main, so a release does not depend on theweb.dk.
+
+on:
+  schedule:
+    - cron: '17 4 * * 1,4'
+  workflow_dispatch:
+
+jobs:
+  cache:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/kickassembler

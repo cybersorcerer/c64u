@@ -1,0 +1,42 @@
+name: Kick Assembler
+description: Puts Kick Assembler into /tmp/kickass (KickAss.jar), from the cache or from theweb.dk
+
+# theweb.dk now often answers with an HTML "One moment, please..." page instead of
+# the zip, so the download is a fallback: the copy normally comes from the cache that
+# .github/workflows/kickassembler.yml keeps on main. Raise the number in the key to
+# pick up a new Kick Assembler release.
+
+runs:
+  using: composite
+  steps:
+    - id: cache
+      uses: actions/cache/restore@v4
+      with:
+        path: /tmp/kickass
+        key: kickassembler-1
+
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        for i in $(seq 1 10); do
+          if curl -fsSL -o /tmp/kickass.zip https://theweb.dk/KickAssembler/KickAssembler.zip &&
+             unzip -tq /tmp/kickass.zip >/dev/null 2>&1; then
+            break
+          fi
+          rm -f /tmp/kickass.zip
+          echo "Attempt $i: theweb.dk sent no zip, trying again in 30 s"
+          sleep 30
+        done
+        if [ ! -f /tmp/kickass.zip ]; then
+          echo "::error::theweb.dk did not hand out KickAssembler.zip in 10 attempts"
+          exit 1
+        fi
+        mkdir -p /tmp/kickass
+        unzip -q /tmp/kickass.zip -d /tmp/kickass
+        test -f /tmp/kickass/KickAss.jar
+
+    - if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: /tmp/kickass
+        key: kickassembler-1
