@@ -118,61 +118,14 @@ jobs:
           name: ${{ matrix.asset }}
           path: tools/c64u/${{ matrix.asset }}
 
-  # The skill archives are platform independent, so one job produces both.
-  # Kick Assembler is fetched to assemble every example before packaging: a
-  # skill that ships a broken example must fail the release, not reach users.
-  package-skills:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - name: Install Kick Assembler
-        uses: ./.github/actions/kickassembler
-
-      - name: Verify and package skills
-        run: make -C skills dist KICKASS=/tmp/kickass/KickAss.jar
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: c64u-skills
-          path: skills/dist/*
-
-  # The cartridge needs Kick Assembler to assemble and Go for the .crt wrapper,
-  # so building it from source is out of reach for anyone who just wants to use
-  # it. Shipping the finished wedge.crt with the release removes that.
-  build-wedge:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.25'
-
-      - name: Install Kick Assembler
-        uses: ./.github/actions/kickassembler
-
-      - name: Build the cartridge
-        run: make -C c64/wedge KICKASS=/tmp/kickass/KickAss.jar
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: wedge-cartridge
-          path: c64/wedge/build/wedge.crt
+  # The skill archives and wedge.crt are not built here: both need Kick
+  # Assembler, and theweb.dk answers scripts with a "One moment, please..."
+  # page instead of the zip. `make -C tools/c64u release-assets` builds them
+  # locally and attaches them to the release this job creates.
 
   release:
     runs-on: ubuntu-latest
-    needs: [build-linux-windows, build-darwin, package-skills, build-wedge]
+    needs: [build-linux-windows, build-darwin]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -227,7 +180,6 @@ jobs:
           files: |
             dist/*.tar.gz
             dist/*.zip
-            dist/wedge.crt
             dist/checksums.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -979,6 +979,8 @@ first, then tag — GoReleaser takes its own version from the tag.
 # 2. Tag and push
 git tag v0.9.1
 git push origin v0.9.1
+# 3. Once the Release workflow has created the release
+make -C tools/c64u release-assets
 ```
 
 The GitHub Action builds automatically for all platforms and creates a GitHub Release:
@@ -987,21 +989,22 @@ The GitHub Action builds automatically for all platforms and creates a GitHub Re
 - **Linux x86_64**: built on `ubuntu-latest` without CGO — includes video and audio stream
 - **Linux ARM64**: built on `ubuntu-latest` without CGO, cross-compiled — includes video and audio stream
 - **Windows** (x86_64): built on `ubuntu-latest` without CGO — includes video and audio stream
-- **Agent skills**: `c64u-skills.tar.gz`, `c64u-skills.zip`, plus one zip per skill, platform independent
 
 > **Note:** On Linux the stream windows load X11 (or XWayland), OpenGL and PulseAudio or ALSA
 > only when a video or audio stream opens, so the binaries start on headless servers too.
 > Windows needs no cgo either: Ebiten and oto reach the system libraries directly. Everything
 > else, the TUI and the debugger included, works everywhere.
 
-The skill archives are built by the same tag push. That job assembles every example with Kick
-Assembler first, so a broken example fails the release instead of shipping. Build them locally
-with `make -C skills dist`.
+`release-assets` adds what needs Kick Assembler, which CI cannot download — theweb.dk answers
+scripts with a "One moment, please..." page instead of the zip. It builds both with the local
+Kick Assembler, attaches them to the release and adds their checksums to `checksums.txt`:
 
-Kick Assembler comes from a cache that the `Kick Assembler cache` workflow keeps on `main`,
-because theweb.dk often answers scripts with a "One moment, please..." page instead of the zip.
-If that cache is gone, run the workflow by hand (Actions → Kick Assembler cache → Run workflow)
-before tagging.
+- **Agent skills**: `c64u-skills.tar.gz`, `c64u-skills.zip`, plus one zip per skill, platform
+  independent. Every example is assembled first, so a broken example stops the release instead
+  of shipping.
+- **Ultimate wedge**: `wedge.crt`
+
+It needs `gh`, logged in with write access to the repository.
 
 ## Troubleshooting
 

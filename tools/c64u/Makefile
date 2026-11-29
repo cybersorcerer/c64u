@@ -125,6 +125,31 @@ release-publish:
 	fi
 	goreleaser release --clean
 
+# Attach wedge.crt and the skill archives to the GitHub release of $(RELEASE).
+# CI cannot build them: both need Kick Assembler, and theweb.dk answers scripts
+# with a "One moment, please..." page instead of the zip. Run this once the tag's
+# Release workflow has created the release. The checksums of these files replace
+# any earlier ones in checksums.txt, so running it twice is harmless.
+ASSETS_DIR := $(BUILD_DIR)/release-assets
+
+.PHONY: release-assets
+release-assets:
+	@gh release view $(RELEASE) >/dev/null 2>&1 || { \
+		echo "No GitHub release $(RELEASE) yet - push the tag and wait for the Release workflow"; \
+		exit 1; }
+	$(MAKE) -C ../../c64/wedge clean all
+	rm -rf ../../skills/dist
+	$(MAKE) -C ../../skills dist
+	@rm -rf $(ASSETS_DIR)
+	@mkdir -p $(ASSETS_DIR)
+	@cp ../../c64/wedge/build/wedge.crt ../../skills/dist/*.tar.gz ../../skills/dist/*.zip $(ASSETS_DIR)/
+	@cd $(ASSETS_DIR) && ls > ../release-assets.names && \
+		gh release download $(RELEASE) --pattern checksums.txt --dir . && \
+		awk 'NR==FNR { skip[$$0]; next } !($$2 in skip)' ../release-assets.names checksums.txt > checksums.new && \
+		shasum -a 256 $$(cat ../release-assets.names) >> checksums.new && \
+		mv checksums.new checksums.txt && rm ../release-assets.names
+	gh release upload $(RELEASE) --clobber $(ASSETS_DIR)/*
+
 # Download dependencies
 .PHONY: deps
 deps:
@@ -176,6 +201,7 @@ help:
 	@echo "  make release         - Build for all platforms (uses GoReleaser if available)"
 	@echo "  make release-manual  - Build for all platforms manually"
 	@echo "  make release-publish - Publish release to GitHub (requires GITHUB_TOKEN)"
+	@echo "  make release-assets  - Attach wedge.crt and the skill archives to the release"
 	@echo ""
 	@echo "Testing Commands:"
 	@echo "  make test            - Run tests"
