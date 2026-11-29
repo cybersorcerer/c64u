@@ -222,6 +222,28 @@ second device its own Ethernet and Wi-Fi settings, host name and unique id - two
 one static address would fight over it. Until `save-to-flash`, `load-from-flash` undoes the
 import. Settings the second device does not know (other firmware) are listed as failed.
 
+## Use a different character set or KERNAL
+
+The ROM settings in `C64 and Cartridge Settings` - `Char ROM`, `Kernal ROM`, `Basic ROM` - take
+the name of a file in `/Flash/roms`. Empty means the built-in ROM. A character ROM is 4096
+bytes; the VIC-20's (901460-03) has the same layout as the C64's and draws one-pixel strokes
+instead of two:
+
+```sh
+c64u config export backup.json                                   # the way back
+c64u fs upload chargen-901460-03.bin /Flash/roms/chargen-vic20.bin
+c64u config set "C64 and Cartridge Settings" "Char ROM" chargen-vic20.bin
+c64u machine reboot                                              # takes effect, still unsaved
+c64u config save-to-flash "C64 and Cartridge Settings"           # keep it
+```
+
+Checked on a C64 Ultimate with firmware 1.2.1, each step followed by `machine reboot` - no power
+cycle needed: the new ROM takes effect, an empty value brings back the built-in one, and until
+`save-to-flash`, `config load-from-flash "C64 and Cartridge Settings"` returns to the saved one.
+Only text drawn from the ROM changes - programs with their own character set
+and the Ultimate menu look the same. ROM images are copyrighted: take one from your own
+emulator install (VICE ships them) or your own machine, and do not commit or ship it.
+
 ## Script-friendly output
 
 ```sh
