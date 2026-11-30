@@ -2,6 +2,11 @@
 
 A command-line interface for controlling the [Commodore C64 Ultimate](https://commodore.net) via its REST API written in Go. c64u is primarily intended for those of you who want to develop for the Commodore C64 Ultimate with VS Code or Neovim, or who want to create small automations with scripting languages. A development environment with full CLI integration in Neovim can be found in the [c64.nvim project](https://github.com/cybersorcerer/c64.nvim). A plugin for VSCode including a Tree Browser is in the making.
 
+![A C64 Ultimate driven from the terminal with c64u alone: a program uploaded, cyberIDE started, the source scrolled, searched and edited with machine input, assembled on the machine, run, and its answer read back off the screen](docs/images/c64u-demo.gif)
+
+*Left: every c64u call as it is made. Right: the C64's screen, read over DMA while it happens.
+The boot is shown at four times its speed.*
+
 ## Features
 
 - **Complete REST API Coverage**: All C64 Ultimate API endpoints supported
