@@ -66,7 +66,9 @@ batch, applied atomically:
 ```sh
 c64u machine input tap:commodore+o             # C= and O together, as one keystroke
 c64u machine input press:joy2:up+fire          # held until released
-c64u machine input press:left_shift tap:a release:left_shift
+c64u machine input press:left_shift            # a capital A: shift in calls of its own -
+c64u machine input tap:a                        # in one batch it lets go with the key
+c64u machine input release:left_shift           # (see hardware-tests.md)
 c64u machine input move:300,-40 tap:mouse:left # mouse on port 1 (firmware 1.2.1)
 c64u machine input wheel:-2                     # two detents toward the user
 c64u machine input release-all

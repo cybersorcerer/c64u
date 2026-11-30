@@ -19,6 +19,7 @@ For C64 hardware questions - register addresses, screen codes, SID frequencies -
 | How do I assemble, run and then prove it worked | `references/workflows.md` |
 | How do I back up, restore or copy the device configuration | `references/workflows.md` |
 | How do I put in a different character set or KERNAL ROM | `references/workflows.md` |
+| How do I write a test script that runs against the real machine, wait without `sleep`, type text with capitals | `references/hardware-tests.md` |
 | Why did my write not stick, why can't I control a game, why won't a stream start, what is U64-only | `references/limits.md` |
 
 ## Connecting
