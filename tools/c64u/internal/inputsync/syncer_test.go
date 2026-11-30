@@ -322,10 +322,14 @@ func TestSyncer_ShortMultiKeyPressIsOneTap(t *testing.T) {
 	time.Sleep(10 * time.Millisecond)
 	y.Update(State{Keys: Set{"x": true, "left_shift": true, "cursor_left_right": true}})
 	y.Update(State{Keys: Set{"x": true}})
-	eventually(t, "two calls", func() bool { return len(f.snapshot()) >= 2 })
-	want := []api.InputEvent{kbd("tap", "cursor_left_right", "left_shift")}
-	if got := f.snapshot()[1]; !reflect.DeepEqual(got, want) {
-		t.Errorf("second call = %+v, want %+v", got, want)
+	eventually(t, "four calls", func() bool { return len(f.snapshot()) >= 4 })
+	want := [][]api.InputEvent{
+		{kbd("press", "left_shift")},
+		{kbd("tap", "cursor_left_right")},
+		{kbd("release", "left_shift")},
+	}
+	if got := f.snapshot()[1:4]; !reflect.DeepEqual(got, want) {
+		t.Errorf("calls after the first = %+v, want %+v", got, want)
 	}
 }
 
@@ -442,5 +446,83 @@ func TestSyncer_ResyncResendsHeld(t *testing.T) {
 	got := f.snapshot()[1]
 	if got[0].Kind != "release_all" || !held(f.snapshot())["joystick:fire"] {
 		t.Errorf("resync call = %+v, want release_all and fire held again", got)
+	}
+}
+
+// Device finding: a program that reads the modifiers and then the key rows
+// loses a Shift that goes down in the same call as its key, whenever the call
+// lands between the two reads - cyberIDE typed b for B half the time. Shift
+// goes down in a call of its own first, as a finger would put it down.
+func TestSyncer_ShiftedTapGetsShiftFirst(t *testing.T) {
+	f := &fakeSender{}
+	y := newSyncer(t, f)
+	y.Update(State{Taps: []Tap{{Kind: "keyboard", Inputs: []string{"left_shift", "b"}}}})
+	eventually(t, "three calls", func() bool { return len(f.snapshot()) >= 3 })
+	want := [][]api.InputEvent{
+		{kbd("press", "left_shift")},
+		{kbd("tap", "b")},
+		{kbd("release", "left_shift")},
+	}
+	if got := f.snapshot(); !reflect.DeepEqual(got, want) {
+		t.Errorf("calls = %+v, want %+v", got, want)
+	}
+}
+
+// The same for a held combination: Shift and cursor of a Left arrow.
+func TestSyncer_HeldComboGetsShiftFirst(t *testing.T) {
+	f := &fakeSender{}
+	y := newSyncer(t, f)
+	y.Update(State{Keys: Set{"left_shift": true, "cursor_left_right": true}})
+	eventually(t, "two calls", func() bool { return len(f.snapshot()) >= 2 })
+	want := [][]api.InputEvent{
+		{kbd("press", "left_shift")},
+		{kbd("press", "cursor_left_right")},
+	}
+	if got := f.snapshot(); !reflect.DeepEqual(got, want) {
+		t.Errorf("calls = %+v, want %+v", got, want)
+	}
+}
+
+// And the other way round: a key typed as Shift comes up must not share the
+// call, or it arrives shifted when the call lands between the two reads.
+func TestSyncer_KeyAfterShiftReleaseIsItsOwnCall(t *testing.T) {
+	f := &fakeSender{delay: 50 * time.Millisecond}
+	y := newSyncer(t, f)
+	y.Update(State{Keys: Set{"left_shift": true}}) // occupies the sender
+	time.Sleep(10 * time.Millisecond)
+	y.Update(State{Keys: Set{}, Taps: []Tap{{Kind: "keyboard", Inputs: []string{"a"}}}})
+	eventually(t, "three calls", func() bool { return len(f.snapshot()) >= 3 })
+	want := [][]api.InputEvent{{kbd("release", "left_shift")}, {kbd("tap", "a")}}
+	if got := f.snapshot()[1:3]; !reflect.DeepEqual(got, want) {
+		t.Errorf("calls after the first = %+v, want %+v", got, want)
+	}
+}
+
+// A Shift the player holds stays down after a shifted tap.
+func TestSyncer_ShiftedTapKeepsHeldShift(t *testing.T) {
+	f := &fakeSender{delay: 50 * time.Millisecond}
+	y := newSyncer(t, f)
+	y.Update(State{Keys: Set{"left_shift": true}}) // occupies the sender
+	time.Sleep(10 * time.Millisecond)
+	y.Update(State{Keys: Set{"left_shift": true}, Taps: []Tap{{Kind: "keyboard", Inputs: []string{"left_shift", "b"}}}})
+	eventually(t, "the tap", func() bool { return len(f.snapshot()) >= 3 })
+	time.Sleep(100 * time.Millisecond)
+	if !held(f.snapshot())["keyboard:left_shift"] {
+		t.Errorf("calls = %+v: the held Shift was let go", f.snapshot())
+	}
+}
+
+// Shift-click: the button goes down after Shift, in a call of its own.
+func TestSyncer_ShiftClickGetsShiftFirst(t *testing.T) {
+	f := &fakeSender{}
+	y := newSyncer(t, f)
+	y.Update(State{Keys: Set{"left_shift": true}, Buttons: Set{"left": true}})
+	eventually(t, "two calls", func() bool { return len(f.snapshot()) >= 2 })
+	want := [][]api.InputEvent{
+		{kbd("press", "left_shift")},
+		{{Kind: "mouse", Inputs: []string{"left"}, Transition: "press"}},
+	}
+	if got := f.snapshot(); !reflect.DeepEqual(got, want) {
+		t.Errorf("calls = %+v, want %+v", got, want)
 	}
 }

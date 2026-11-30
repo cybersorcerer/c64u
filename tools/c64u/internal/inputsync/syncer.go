@@ -232,11 +232,11 @@ func (y *Syncer) loop() {
 			if y.stopped() {
 				return
 			}
-			snap, events := y.snapshot()
-			if len(events) == 0 {
+			snap, calls := y.snapshot()
+			if len(calls) == 0 {
 				break
 			}
-			y.send(snap, events)
+			y.send(snap, calls)
 			if y.Unsupported() {
 				return
 			}
@@ -244,8 +244,9 @@ func (y *Syncer) loop() {
 	}
 }
 
-// snapshot takes the logged changes and the motion and turns them into events.
-func (y *Syncer) snapshot() (State, []api.InputEvent) {
+// snapshot takes the logged changes and the motion and turns them into the
+// calls that send them.
+func (y *Syncer) snapshot() (State, [][]api.InputEvent) {
 	y.mu.Lock()
 	defer y.mu.Unlock()
 
@@ -277,7 +278,68 @@ func (y *Syncer) snapshot() (State, []api.InputEvent) {
 	y.want.DY = clamp(y.want.DY-snap.DY, maxMouseCarry)
 	y.want.WheelV, y.want.WheelH = 0, 0
 
-	return snap, append(events, Diff(State{}, snap)...)
+	return snap, apart(append(events, Diff(State{}, snap)...), y.want.Keys)
+}
+
+// modifierKeys are the keys a program reads apart from the one they modify.
+var modifierKeys = map[string]bool{"left_shift": true, "right_shift": true, "ctrl": true, "commodore": true}
+
+// apart splits events into calls so that no call changes a modifier and
+// presses another key or a mouse button. A program that reads the modifiers
+// and then the key rows sees both of one call at once, and when the call lands
+// between the two reads it takes the key without the Shift - or with one just
+// let go. So a modifier goes down in a call of its own before the key, and
+// comes up in one of its own after a tap, unless held says it is held anyway.
+func apart(events []api.InputEvent, held Set) [][]api.InputEvent {
+	var calls [][]api.InputEvent
+	var cur []api.InputEvent
+	var mods, keys bool // what cur changes
+	add := func(ev api.InputEvent, mod, key bool) {
+		if (mod && keys) || (key && mods) {
+			calls = append(calls, cur)
+			cur, mods, keys = nil, false, false
+		}
+		cur = append(cur, ev)
+		mods, keys = mods || mod, keys || key
+	}
+	for _, ev := range events {
+		var m, k []string
+		if ev.Kind == "keyboard" {
+			for _, name := range ev.Inputs {
+				if modifierKeys[name] {
+					m = append(m, name)
+				} else {
+					k = append(k, name)
+				}
+			}
+		}
+		switch {
+		case len(m) > 0 && len(k) > 0 && ev.Transition != "release":
+			add(api.InputEvent{Kind: "keyboard", Inputs: m, Transition: "press"}, true, false)
+			add(api.InputEvent{Kind: "keyboard", Inputs: k, Transition: ev.Transition}, false, true)
+			if ev.Transition == "tap" {
+				var up []string
+				for _, name := range m {
+					if !held[name] {
+						up = append(up, name)
+					}
+				}
+				if len(up) > 0 {
+					add(api.InputEvent{Kind: "keyboard", Inputs: up, Transition: "release"}, true, false)
+				}
+			}
+		case len(m) > 0:
+			add(ev, true, false)
+		case (ev.Kind == "keyboard" || ev.Kind == "mouse") && len(ev.Inputs) > 0 && ev.Transition != "release":
+			add(ev, false, true)
+		default:
+			add(ev, false, false)
+		}
+	}
+	if len(cur) > 0 {
+		calls = append(calls, cur)
+	}
+	return calls
 }
 
 // eventsFrom merges neighbouring entries of one group and transition into one
@@ -301,13 +363,17 @@ func eventsFrom(log []entry) []api.InputEvent {
 	return events
 }
 
-// send delivers the events. A failure makes the next call start over from
-// release_all: a press the device applied before the error, or a batch that
-// got through before a later one failed, must not stay down.
-func (y *Syncer) send(snap State, events []api.InputEvent) {
+// send delivers the calls in order. A failure makes the next call start over
+// from release_all: a press the device applied before the error, or a batch
+// that got through before a later one failed, must not stay down.
+func (y *Syncer) send(snap State, calls [][]api.InputEvent) {
 	var last *api.Response
 	var err error
-	for _, batch := range api.SplitInputBatches(events) {
+	var batches [][]api.InputEvent
+	for _, call := range calls {
+		batches = append(batches, api.SplitInputBatches(call)...)
+	}
+	for _, batch := range batches {
 		if y.stopped() {
 			return // run sends release_all next
 		}
