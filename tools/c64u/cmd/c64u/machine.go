@@ -599,7 +599,9 @@ matrix and the joystick ports, so programs that scan the hardware themselves -
 games, the firmware menu, the machine code monitor - see the input too.
 
 Each argument is one event, and one call is one batch that the Ultimate applies
-atomically: if any event is invalid, nothing is applied.
+atomically: if any event is invalid, nothing is applied. For the same reason a key
+held around another event needs calls of its own - pressed and released in the
+same batch, shift is let go with the tap and the C64 never sees it.
 
   press:<inputs>     hold until released
   release:<inputs>   let go
@@ -638,8 +640,9 @@ Examples:
   c64u machine input tap:commodore+o
   c64u machine input press:joy2:up+fire
   c64u machine input move:300,-40 tap:mouse:left
-  c64u machine input press:left_shift tap:mouse:left release:left_shift
-  c64u machine input press:left_shift tap:a release:left_shift
+  c64u machine input press:left_shift
+  c64u machine input tap:mouse:left
+  c64u machine input release:left_shift
   c64u machine input release-all`,
 	Run: func(cmd *cobra.Command, args []string) {
 		show, _ := cmd.Flags().GetBool("show")
