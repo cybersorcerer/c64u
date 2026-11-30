@@ -24,6 +24,24 @@ The boot is shown at four times its speed.*
 - **Agent Skills**: Portable C64 knowledge packs for AI coding agents — Claude Code, opencode, pi, Hermes and others
 - **Ultimate Wedge**: A cartridge that adds directory, load, save, copy, text-viewing, disk-mount, memory-dump and REU-image commands to stock BASIC, straight onto the Ultimate filesystem
 
+## What's New in v1.2.2
+
+**New**
+
+- The README opens with a demo of c64u driving the machine.
+- The `c64u-cli` skill explains how to write tests against the real machine
+  (`references/hardware-tests.md`) and how to put in a different character set or KERNAL ROM.
+
+**Fixed**
+
+- **Capitals typed in the video window arrive as capitals.** The window sent Shift and the
+  letter in one call, so both changed on the C64 at the same instant. A program that reads Shift
+  and then the key rows - cyberIDE, for one - took the letter without its Shift about half
+  the time. Shift (and CTRL and C=) now goes down in a call of its own before the key and comes
+  up in one after it. The same held for Shift+cursor, the even function keys and Shift-click.
+- `c64u machine input --help` showed Shift pressed, tapped and released in one call; that never
+  shifts, because one call is applied at once. It now shows three calls.
+
 ## What's New in v1.2.1
 
 **Changed**

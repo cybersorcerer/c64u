@@ -235,6 +235,11 @@ buffer, with the same BASIC-only limitation as `sendkey`.
 - `C=+O`, the monitor's hotkey, does not arrive through `machine:input` - not from a running
   program and not inside the menu. Open the monitor through the menu instead: Mod+U in the window
   (or `c64u machine menu-button`), then F1 › Developer › Machine Code Monitor.
+- A modifier - Shift, CTRL, C= - goes down in a call of its own before the key it modifies, and
+  after a typed character comes up in one of its own: in one call both change at the same
+  instant, and a program that reads the modifiers and then the key rows loses the Shift whenever
+  the call lands between the two reads. A capital costs three calls. Above about ten characters
+  a second the device's taps, about 0.1 s each, overlap, and a Shift can land on a neighbour.
 - The device takes about 25 ms per input call on a LAN. The window sends what changed since the
   last call, so input is delayed by about one call but never queues up. The price: pressing the
   same key twice within one call arrives as a single press.
