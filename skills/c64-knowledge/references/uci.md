@@ -270,6 +270,27 @@ Checked on a C64 Ultimate on firmware 1.2.1: `GET_PALETTE` returned 48 bytes (co
 A full sockets interface, so a C64 program can reach the network without any C64-side TCP/IP
 stack.
 
+| Format | Reply |
+|---|---|
+| `$03 $05 <interface>` | data: 12 bytes - IP, net mask, gateway, 4 bytes each |
+| `$03 $07 <port_lo> <port_hi> <host> $00` | data: one byte, the socket handle. `<host>` is a name or a dotted IP. `84,UNRESOLVED HOST` when the lookup fails |
+| `$03 $09 <socket>` | status only |
+| `$03 $10 <socket> <len_lo> <len_hi>` | data: bytes read, 16-bit LE, then the bytes |
+| `$03 $11 <socket> <data...>` | data: bytes sent, 16-bit LE |
+
+Checked on a C64 Ultimate on firmware 1.2.1 against a TCP server on the LAN:
+
+- IDENTIFY answered `ULTIMATE-II NETWORK INTERFACE V1.0`. OPEN_TCP answered `00,OK` and
+  handle `$07`; fifteen bytes written arrived at the server 0.01 s later.
+- **READ_SOCKET does not block.** With nothing waiting, the length is `$FFFF` and the status
+  `02,NO DATA` - treat that as "nothing yet", not as 65535 bytes. Poll it, for example once a
+  frame.
+- Data arrives as it is sent: three chunks a second apart came back as three separate reads of
+  10, 10 and 16 bytes, so a program can show a reply while it is still coming.
+- When the server closes the connection, READ_SOCKET answers `01,CONNECTION CLOSED`, and the
+  CLOSE_SOCKET that follows answers `12,ERROR ON CLOSE`. That error is expected after a close
+  from the other side, not a failure.
+
 ## Software IEC (`$05`)
 
 Bypasses the IEC layer to load, save and access directories directly.
