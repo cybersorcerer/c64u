@@ -48,23 +48,25 @@ jobs:
           VERSION=$(git describe --tags --always --dirty)
           COMMIT=$(git rev-parse --short HEAD)
           DATE=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-          BINARY=c64u
-          [ "${{ matrix.goos }}" = "windows" ] && BINARY=c64u.exe
+          EXT=
+          [ "${{ matrix.goos }}" = "windows" ] && EXT=.exe
           go build \
             -ldflags "-s -w -X main.version=${VERSION} -X main.commit=${COMMIT} -X main.date=${DATE}" \
-            -o ${BINARY} ./cmd/c64u
+            -o c64u${EXT} ./cmd/c64u
+          # The video window is a program of its own (internal/videoexec).
+          go build -ldflags "-s -w" -o c64u-video${EXT} ./cmd/c64u-video
 
       - name: Package (tar.gz)
         if: matrix.goos != 'windows'
         working-directory: tools/c64u
-        run: tar czf ${{ matrix.asset }} c64u -C ../.. README.md
+        run: tar czf ${{ matrix.asset }} c64u c64u-video -C ../.. README.md
 
       - name: Package (zip)
         if: matrix.goos == 'windows'
         working-directory: tools/c64u
         run: |
           cp ../../README.md .
-          zip ${{ matrix.asset }} c64u.exe README.md
+          zip ${{ matrix.asset }} c64u.exe c64u-video.exe README.md
           rm README.md
 
       - uses: actions/upload-artifact@v4
@@ -108,10 +110,11 @@ jobs:
           go build \
             -ldflags "-s -w -X main.version=${VERSION} -X main.commit=${COMMIT} -X main.date=${DATE}" \
             -o c64u ./cmd/c64u
+          go build -ldflags "-s -w" -o c64u-video ./cmd/c64u-video
 
       - name: Package
         working-directory: tools/c64u
-        run: tar czf ${{ matrix.asset }} c64u -C ../.. README.md
+        run: tar czf ${{ matrix.asset }} c64u c64u-video -C ../.. README.md
 
       - uses: actions/upload-artifact@v4
         with:

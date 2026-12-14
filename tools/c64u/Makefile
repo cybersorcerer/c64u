@@ -14,6 +14,10 @@ DATE := $(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
 
 # Build variables
 BINARY_NAME := c64u
+# The video window is a program of its own: Ebitengine's init registers every
+# process with the macOS WindowServer, and c64u is started far too often for
+# that (see internal/videoexec).
+VIDEO_NAME := c64u-video
 BUILD_DIR := build
 DIST_DIR := dist
 GO_FILES := $(shell find . -name '*.go' -type f)
@@ -34,13 +38,18 @@ all: build
 
 # Build the binary for current platform
 .PHONY: build
-build: $(BUILD_DIR)/$(BINARY_NAME)
+build: $(BUILD_DIR)/$(BINARY_NAME) $(BUILD_DIR)/$(VIDEO_NAME)
 
 $(BUILD_DIR)/$(BINARY_NAME): $(GO_FILES) Makefile
 	@echo "Building $(BINARY_NAME) $(VERSION)..."
 	@mkdir -p $(BUILD_DIR)
 	@test -d ./cmd/c64u || (echo "Error: ./cmd/c64u directory not found" && exit 1)
 	go build -a $(LDFLAGS) -o $(BUILD_DIR)/$(BINARY_NAME) ./cmd/c64u
+
+$(BUILD_DIR)/$(VIDEO_NAME): $(GO_FILES) Makefile
+	@echo "Building $(VIDEO_NAME) $(VERSION)..."
+	@mkdir -p $(BUILD_DIR)
+	go build -a -o $(BUILD_DIR)/$(VIDEO_NAME) ./cmd/c64u-video
 
 # Install to ~/.local/bin
 .PHONY: install
@@ -51,9 +60,9 @@ $(BUILD_DIR)/$(BINARY_NAME): $(GO_FILES) Makefile
 install: build
 	@echo "Installing $(BINARY_NAME)..."
 	@mkdir -p $$HOME/.local/bin
-	@rm -f $$HOME/.local/bin/$(BINARY_NAME)
-	@cp $(BUILD_DIR)/$(BINARY_NAME) $$HOME/.local/bin/
-	@echo "Installed to $$HOME/.local/bin/$(BINARY_NAME)"
+	@rm -f $$HOME/.local/bin/$(BINARY_NAME) $$HOME/.local/bin/$(VIDEO_NAME)
+	@cp $(BUILD_DIR)/$(BINARY_NAME) $(BUILD_DIR)/$(VIDEO_NAME) $$HOME/.local/bin/
+	@echo "Installed to $$HOME/.local/bin/$(BINARY_NAME) and $(VIDEO_NAME)"
 
 # Run tests
 .PHONY: test
@@ -98,18 +107,23 @@ release-manual: clean
 
 	@echo "Building for macOS (Intel)..."
 	GOOS=darwin GOARCH=amd64 go build $(LDFLAGS) -o $(DIST_DIR)/$(BINARY_NAME)-darwin-amd64 ./cmd/c64u
+	GOOS=darwin GOARCH=amd64 go build -o $(DIST_DIR)/$(VIDEO_NAME)-darwin-amd64 ./cmd/c64u-video
 
 	@echo "Building for macOS (Apple Silicon)..."
 	GOOS=darwin GOARCH=arm64 go build $(LDFLAGS) -o $(DIST_DIR)/$(BINARY_NAME)-darwin-arm64 ./cmd/c64u
+	GOOS=darwin GOARCH=arm64 go build -o $(DIST_DIR)/$(VIDEO_NAME)-darwin-arm64 ./cmd/c64u-video
 
 	@echo "Building for Linux (amd64)..."
 	GOOS=linux GOARCH=amd64 go build $(LDFLAGS) -o $(DIST_DIR)/$(BINARY_NAME)-linux-amd64 ./cmd/c64u
+	GOOS=linux GOARCH=amd64 go build -o $(DIST_DIR)/$(VIDEO_NAME)-linux-amd64 ./cmd/c64u-video
 
 	@echo "Building for Linux (arm64)..."
 	GOOS=linux GOARCH=arm64 go build $(LDFLAGS) -o $(DIST_DIR)/$(BINARY_NAME)-linux-arm64 ./cmd/c64u
+	GOOS=linux GOARCH=arm64 go build -o $(DIST_DIR)/$(VIDEO_NAME)-linux-arm64 ./cmd/c64u-video
 
 	@echo "Building for Windows (amd64)..."
 	GOOS=windows GOARCH=amd64 go build $(LDFLAGS) -o $(DIST_DIR)/$(BINARY_NAME)-windows-amd64.exe ./cmd/c64u
+	GOOS=windows GOARCH=amd64 go build -o $(DIST_DIR)/$(VIDEO_NAME)-windows-amd64.exe ./cmd/c64u-video
 
 	@echo "Release binaries built in $(DIST_DIR)/"
 	@ls -lh $(DIST_DIR)/
@@ -193,8 +207,8 @@ help:
 	@echo "c64u Makefile targets:"
 	@echo ""
 	@echo "Build Commands:"
-	@echo "  make build           - Build binary for current platform"
-	@echo "  make install         - Install binary to ~/.local/bin"
+	@echo "  make build           - Build c64u and c64u-video for current platform"
+	@echo "  make install         - Install both to ~/.local/bin"
 	@echo "  make dev             - Build development version with verbose output"
 	@echo ""
 	@echo "Release Commands:"

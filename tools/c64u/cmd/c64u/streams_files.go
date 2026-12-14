@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"fmt"
 	"net"
-	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -12,13 +11,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/cybersorcerer/c64.nvim/tools/c64u/internal/api"
 	"github.com/cybersorcerer/c64.nvim/tools/c64u/internal/audio"
 	dbg "github.com/cybersorcerer/c64.nvim/tools/c64u/internal/debug"
 	"github.com/cybersorcerer/c64.nvim/tools/c64u/internal/debugger"
 	"github.com/cybersorcerer/c64.nvim/tools/c64u/internal/diskimage"
 	"github.com/cybersorcerer/c64.nvim/tools/c64u/internal/network"
-	"github.com/cybersorcerer/c64.nvim/tools/c64u/internal/video"
+	"github.com/cybersorcerer/c64.nvim/tools/c64u/internal/videoexec"
 	"github.com/spf13/cobra"
 )
 
@@ -728,24 +726,13 @@ Examples:
 			listenIP = detected
 		}
 
-		if err := video.Listen(
-			listenIP,
-			func(ip string) error {
-				resp, err := apiClient.StreamsStart("video", ip)
-				if err != nil {
-					return err
-				}
-				if resp.HasErrors() {
-					return fmt.Errorf("%s", resp.Errors[0])
-				}
-				return nil
-			},
-			func() error {
-				apiClient.StreamsStop("video")
-				return nil
-			},
-			windowClient(apiClient),
-		); err != nil {
+		// The window is c64u-video's: see package videoexec for why.
+		child, err := videoexec.Command(apiClient, listenIP, noColor)
+		if err != nil {
+			formatter.Error("Video stream error", []string{err.Error()})
+			return
+		}
+		if err := runInPlace(child); err != nil {
 			formatter.Error("Video stream error", []string{err.Error()})
 		}
 	},
@@ -807,13 +794,4 @@ func init() {
 	filesPackD64Cmd.Flags().String("name", "", "Disk name (max 16 chars, defaults to directory name)")
 	filesPackD64Cmd.Flags().String("id", "2A", "Disk ID (2 chars)")
 	filesPackD64Cmd.Flags().Int("tracks", 35, "Number of tracks (35 or 40)")
-}
-
-// windowClient is a copy of c that gives up after two seconds, so the video
-// window reports an unreachable device instead of freezing its input for the
-// general 30 second timeout.
-func windowClient(c *api.Client) *api.Client {
-	w := *c
-	w.HTTPClient = &http.Client{Timeout: 2 * time.Second}
-	return &w
 }

@@ -123,6 +123,12 @@ libraries, so they are compiled in only where that is possible: the macOS, Windo
 binaries have them, builds for other systems answer that the stream is not available.
 `listen debug` is plain output and works in every build.
 
+The video window is a program of its own, `c64u-video`, which `streams listen video` and the TUI
+start - looked for beside `c64u` first, then on PATH. Its graphics library registers every
+process that loads it with the macOS WindowServer, and scripts start `c64u` thousands of times;
+that many registrations brought the WindowServer down, so `c64u` itself no longer loads it.
+Install both programs together.
+
 On Linux the binary loads the graphics and sound libraries only when a window or audio stream
 opens (X11 or XWayland, OpenGL, PulseAudio or ALSA); every other command runs without them. In
 a VM without a GPU, Mesa warns `DRI3 error: Could not get DRI3 device` and renders in software;

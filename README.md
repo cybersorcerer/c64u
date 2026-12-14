@@ -191,8 +191,8 @@ Download the latest release from [GitHub Releases](https://github.com/cybersorce
 # Download and extract (replace with your platform)
 curl -L https://github.com/cybersorcerer/c64u/releases/latest/download/c64u_Darwin_arm64.tar.gz | tar xz
 
-# Move binary to PATH
-mv c64u ~/.local/bin/
+# Move both programs to PATH - c64u-video is the video window
+mv c64u c64u-video ~/.local/bin/
 
 # Verify installation
 c64u version
@@ -201,7 +201,7 @@ c64u version
 **Windows:**
 
 1. Download `c64u_Windows_x86_64.tar.gz`
-2. Extract `c64u.exe`
+2. Extract `c64u.exe` and `c64u-video.exe` into the same directory
 3. Add the directory to your PATH
 
 ### From Source

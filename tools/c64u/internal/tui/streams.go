@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"os/exec"
 	"strings"
 	"time"
@@ -14,6 +13,7 @@ import (
 	"github.com/cybersorcerer/c64.nvim/tools/c64u/internal/api"
 	"github.com/cybersorcerer/c64.nvim/tools/c64u/internal/audio"
 	"github.com/cybersorcerer/c64.nvim/tools/c64u/internal/network"
+	"github.com/cybersorcerer/c64.nvim/tools/c64u/internal/videoexec"
 )
 
 type streamState int
@@ -140,17 +140,6 @@ func (m *StreamsModel) stopCmd(s *streamEntry) tea.Cmd {
 	}
 }
 
-// selfPath returns this binary, so a stream runs the build the user actually
-// started. Naming the child "c64u" looked it up on PATH instead, which fails
-// outright when the binary is not installed — running ./build/c64u, say — and
-// would otherwise silently start a different version.
-func selfPath() string {
-	if exe, err := os.Executable(); err == nil {
-		return exe
-	}
-	return os.Args[0]
-}
-
 func (m *StreamsModel) startCmd(s *streamEntry) tea.Cmd {
 	return func() tea.Msg {
 		localIP, err := network.LocalIP(m.host)
@@ -160,16 +149,17 @@ func (m *StreamsModel) startCmd(s *streamEntry) tea.Cmd {
 
 		switch s.id {
 		case "video":
-			// video.Listen uses Ebiten, which has to own the main thread.
-			// Spawn as a child process so the TUI stays alive.
-			self := selfPath()
-			args := []string{"streams", "listen", "video", "--host", m.host, "--no-color"}
-			cmd := exec.Command(self, args...)
+			// The window is c64u-video's, which has to own its main thread:
+			// a child process, so the TUI stays alive.
+			cmd, err := videoexec.Command(m.client, localIP, true)
+			if err != nil {
+				return streamErrMsg{s.id, err}
+			}
 			var out bytes.Buffer
 			cmd.Stdout, cmd.Stderr = &out, &out
 			s.proc = cmd
 			if err := cmd.Start(); err != nil {
-				return streamErrMsg{s.id, fmt.Errorf("cannot start %s: %w", self, err)}
+				return streamErrMsg{s.id, fmt.Errorf("cannot start %s: %w", cmd.Path, err)}
 			}
 			// Das Kind meldet Fehler nur in seiner Ausgabe (Exit-Code 0); ein
 			// Kill durch doStop ist ein normales Ende.

@@ -55,6 +55,47 @@ builds:
       - -X main.commit={{.Commit}}
       - -X main.date={{.Date}}
 
+  # The video window, a program of its own: Ebitengine's init registers every
+  # process with the macOS WindowServer (see internal/videoexec).
+  - id: c64u-video-nocgo
+    main: ./cmd/c64u-video
+    binary: c64u-video
+
+    env:
+      - CGO_ENABLED=0
+
+    goos:
+      - linux
+      - windows
+
+    goarch:
+      - amd64
+      - arm64
+
+    ignore:
+      - goos: windows
+        goarch: arm64
+
+    ldflags:
+      - -s -w
+
+  - id: c64u-video-darwin
+    main: ./cmd/c64u-video
+    binary: c64u-video
+
+    env:
+      - CGO_ENABLED=1
+
+    goos:
+      - darwin
+
+    goarch:
+      - amd64
+      - arm64
+
+    ldflags:
+      - -s -w
+
 archives:
   - id: c64u-archive
     name_template: >-
