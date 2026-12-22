@@ -55,7 +55,6 @@ type MainModel struct {
 	viewer  *ViewerModel
 	streams *StreamsModel
 
-	selector  *Selector // Main menu selector
 	activeTab int
 	device    deviceInfo
 
@@ -288,7 +287,7 @@ func (m *MainModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case deviceInfoMsg:
-		m.device = deviceInfo{Hostname: msg.Hostname, Firmware: msg.Firmware}
+		m.device = deviceInfo(msg)
 		return m, nil
 
 	case tea.WindowSizeMsg:
@@ -627,12 +626,4 @@ func (m *MainModel) Run() error {
 	p := tea.NewProgram(m, tea.WithAltScreen())
 	_, err := p.Run()
 	return err
-}
-
-// RequestStream signals the TUI to quit and hand control to a blocking stream.
-func (m *MainModel) requestStream(id string) tea.Cmd {
-	return func() tea.Msg {
-		m.PendingStream = id
-		return tea.Quit()
-	}
 }

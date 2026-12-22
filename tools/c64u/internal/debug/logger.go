@@ -79,7 +79,7 @@ func Log(format string, args ...interface{}) {
 
 	// Write to log file
 	if logFile != nil {
-		logFile.WriteString(logLine)
+		logFile.WriteString(logLine) //nolint:errcheck
 	}
 }
 
@@ -98,6 +98,6 @@ func LogError(format string, args ...interface{}) {
 
 	// Write to log file
 	if logFile != nil {
-		logFile.WriteString(logLine)
+		logFile.WriteString(logLine) //nolint:errcheck
 	}
 }

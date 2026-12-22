@@ -60,11 +60,6 @@ var (
 	// Dim style - for less important info
 	dimStyle = lipgloss.NewStyle().
 			Foreground(lipgloss.Color("8"))
-
-	// Highlight style - bright white, bold
-	highlightStyle = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("15")).
-			Bold(true)
 )
 
 // Formatter handles output formatting

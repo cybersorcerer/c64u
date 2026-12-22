@@ -87,7 +87,7 @@ func Listen(localIP string, startFn func(ip string) error, stopFn func() error) 
 	}
 	defer func() {
 		conn.Close()
-		stopFn()
+		stopFn() //nolint:errcheck
 	}()
 
 	// Initialize oto audio context: 48kHz, stereo, 16-bit signed LE
@@ -105,7 +105,7 @@ func Listen(localIP string, startFn func(ip string) error, stopFn func() error) 
 	player := ctx.NewPlayer(pcm)
 	player.Play()
 	defer func() {
-		player.Close()
+		player.Close() //nolint:staticcheck // no longer required, but silences the player at once
 		pcm.close()
 	}()
 

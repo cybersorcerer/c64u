@@ -177,17 +177,15 @@ fmt:
 	@echo "Formatting code..."
 	go fmt ./...
 
-# Run linter
+# Run linter. The version is pinned and built by the local Go toolchain: a
+# golangci-lint built with an older Go crashes on newer sources, and CI and
+# every checkout have to agree on the findings.
+GOLANGCI_LINT := github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
+
 .PHONY: lint
 lint:
 	@echo "Running linter..."
-	@if command -v golangci-lint >/dev/null 2>&1; then \
-		golangci-lint run ./...; \
-	else \
-		echo "golangci-lint not installed. Install with:"; \
-		echo "  brew install golangci-lint"; \
-		echo "  or visit https://golangci-lint.run/usage/install/"; \
-	fi
+	go run $(GOLANGCI_LINT) run ./...
 
 # Run the binary (for testing)
 .PHONY: run
@@ -224,7 +222,7 @@ help:
 	@echo "Development Commands:"
 	@echo "  make deps            - Download and tidy dependencies"
 	@echo "  make fmt             - Format code"
-	@echo "  make lint            - Run linter (requires golangci-lint)"
+	@echo "  make lint            - Run linter"
 	@echo "  make clean           - Remove build artifacts"
 	@echo "  make run             - Build and run the binary"
 	@echo ""

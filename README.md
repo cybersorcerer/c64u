@@ -989,7 +989,7 @@ make install   # Build and install to ~/.local/bin
 make dev       # Development build (verbose)
 make test      # Run tests
 make fmt       # Format code
-make lint      # Run linter (requires golangci-lint)
+make lint      # Run linter (fetches golangci-lint)
 ```
 
 ## Releasing

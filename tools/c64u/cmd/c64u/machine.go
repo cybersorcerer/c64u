@@ -29,7 +29,7 @@ Examples:
   c64u machine reset
   c64u machine reboot`,
 	Run: func(cmd *cobra.Command, args []string) {
-		cmd.Help()
+		cmd.Help() //nolint:errcheck
 	},
 }
 

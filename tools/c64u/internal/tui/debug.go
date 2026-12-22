@@ -25,5 +25,5 @@ func DebugLog(format string, args ...interface{}) {
 	msg := fmt.Sprintf(format, args...)
 	fmt.Fprintf(debugFile, "[%s] %s\n", t, msg)
 	// Force synchronization to ensure content is written immediately
-	debugFile.Sync()
+	debugFile.Sync() //nolint:errcheck
 }

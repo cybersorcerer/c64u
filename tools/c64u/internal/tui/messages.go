@@ -1,7 +1,5 @@
 package tui
 
-import "github.com/cybersorcerer/c64.nvim/tools/c64u/internal/diskimage"
-
 // statusMsg is a short-lived status string shown in the global status bar.
 type statusMsg string
 
@@ -54,15 +52,6 @@ type FileContentMsg struct {
 type deviceInfoMsg struct {
 	Hostname string
 	Firmware string
-}
-
-// diskDirMsg carries parsed D64 directory entries
-type diskDirMsg struct {
-	DiskName   string
-	DiskPath   string
-	Entries    []diskimage.DirEntry
-	BlocksUsed int
-	Err        error
 }
 
 // paneReloadMsg signals that a command-side pane reload completed (or failed).

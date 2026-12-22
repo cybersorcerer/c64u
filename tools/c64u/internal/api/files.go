@@ -254,7 +254,7 @@ func (c *Client) FTPMkdir(path string) error {
 }
 
 // ftpMkdirAll creates all directories in path (like mkdir -p)
-func (c *Client) ftpMkdirAll(conn *ftp.ServerConn, path string) error {
+func (c *Client) ftpMkdirAll(conn *ftp.ServerConn, path string) {
 	parts := strings.Split(strings.TrimPrefix(path, "/"), "/")
 	current := ""
 	for _, part := range parts {
@@ -262,9 +262,8 @@ func (c *Client) ftpMkdirAll(conn *ftp.ServerConn, path string) error {
 			continue
 		}
 		current = filepath.Join(current, part)
-		conn.MakeDir("/" + current) // Ignore errors, dir might exist
+		conn.MakeDir("/" + current) //nolint:errcheck // dir might exist
 	}
-	return nil
 }
 
 // FTPDelete deletes a file on C64 Ultimate via FTP

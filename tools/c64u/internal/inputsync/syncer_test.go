@@ -53,12 +53,6 @@ func (f *fakeSender) snapshot() [][]api.InputEvent {
 	return append([][]api.InputEvent(nil), f.calls...)
 }
 
-func (f *fakeSender) set(fn func(f *fakeSender)) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	fn(f)
-}
-
 // eventually polls cond for up to two seconds.
 func eventually(t *testing.T, what string, cond func() bool) {
 	t.Helper()

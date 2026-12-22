@@ -169,7 +169,7 @@ func (m *DrivesModel) fetchDrivesCmd() tea.Cmd {
 
 		drivesList, ok := resp.Data["drives"].([]interface{})
 		if !ok {
-			return errMsg{fmt.Errorf("Invalid API response format")}
+			return errMsg{fmt.Errorf("invalid API response format")}
 		}
 
 		var items []DriveItem

@@ -33,12 +33,3 @@ func applyListNav(key string, cursor, count, page int) int {
 	}
 	return cursor
 }
-
-// isListNavKey reports whether key is one handled by applyListNav.
-func isListNavKey(key string) bool {
-	switch key {
-	case "j", "k", "down", "up", "g", "G", "ctrl+d", "ctrl+u":
-		return true
-	}
-	return false
-}

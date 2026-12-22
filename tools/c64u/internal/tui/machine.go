@@ -11,8 +11,6 @@ import (
 type MachineModel struct {
 	client   *api.Client
 	selector *Selector
-	message  string
-	err      error
 	width    int
 }
 

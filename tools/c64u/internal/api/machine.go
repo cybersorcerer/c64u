@@ -2,7 +2,6 @@ package api
 
 import (
 	"bytes"
-	"encoding/hex"
 	"fmt"
 	"os"
 	"strconv"
@@ -109,26 +108,6 @@ func (c *Client) MachineMenuButton() (*Response, error) {
 // GetInfo returns device information including product name, firmware versions, and hostname
 func (c *Client) GetInfo() (*Response, error) {
 	return c.Get("/v1/info", nil)
-}
-
-// Helper function to convert hex string to bytes
-func hexToBytes(hexStr string) ([]byte, error) {
-	// Remove "0x" prefix if present
-	if len(hexStr) > 2 && hexStr[:2] == "0x" {
-		hexStr = hexStr[2:]
-	}
-
-	// Ensure even length (pad with leading zero if needed)
-	if len(hexStr)%2 != 0 {
-		hexStr = "0" + hexStr
-	}
-
-	return hex.DecodeString(hexStr)
-}
-
-// Helper function to convert bytes to hex string
-func bytesToHex(data []byte) string {
-	return hex.EncodeToString(data)
 }
 
 // FormatMemoryDump formats binary memory data as hex dump

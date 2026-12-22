@@ -541,17 +541,17 @@ Examples:
 		// Open UDP socket
 		udpAddr, err := net.ResolveUDPAddr("udp", fmt.Sprintf(":%d", debugStreamPort))
 		if err != nil {
+			apiClient.StreamsStop("debug") //nolint:errcheck
 			formatter.Error("Failed to resolve UDP address", []string{err.Error()})
-			apiClient.StreamsStop("debug")
 			return
 		}
 		conn, err := net.ListenUDP("udp", udpAddr)
 		if err != nil {
+			apiClient.StreamsStop("debug") //nolint:errcheck
 			formatter.Error("Failed to open UDP socket", []string{
 				err.Error(),
 				fmt.Sprintf("Make sure port %d is not already in use", debugStreamPort),
 			})
-			apiClient.StreamsStop("debug")
 			return
 		}
 		// Bei ~840k Zeilen/s reicht der Standardpuffer nicht, Pakete gehen verloren
@@ -561,10 +561,11 @@ Examples:
 
 		// ── TUI mode ──────────────────────────────────────────────────────────
 		if tuiMode {
-			if err := debugger.Run(conn); err != nil {
+			err := debugger.Run(conn)
+			apiClient.StreamsStop("debug") //nolint:errcheck
+			if err != nil {
 				formatter.Error("Debugger TUI error", []string{err.Error()})
 			}
-			apiClient.StreamsStop("debug")
 			return
 		}
 
@@ -603,7 +604,7 @@ Examples:
 		out.Flush()
 
 		// Stop stream on C64 Ultimate
-		apiClient.StreamsStop("debug")
+		apiClient.StreamsStop("debug") //nolint:errcheck
 		if !raw {
 			fmt.Println()
 			formatter.Success("Debug stream stopped", nil)
@@ -664,7 +665,7 @@ Examples:
 				return nil
 			},
 			func() error {
-				apiClient.StreamsStop("audio")
+				apiClient.StreamsStop("audio") //nolint:errcheck
 				formatter.Success("Audio stream stopped", nil)
 				return nil
 			},
@@ -788,7 +789,7 @@ func init() {
 	filesCreateD81Cmd.Flags().String("name", "", "Disk name")
 	filesCreateDNPCmd.Flags().Int("tracks", 0, "Number of tracks (max 255)")
 	filesCreateDNPCmd.Flags().String("name", "", "Disk name")
-	filesCreateDNPCmd.MarkFlagRequired("tracks")
+	cobra.CheckErr(filesCreateDNPCmd.MarkFlagRequired("tracks"))
 
 	// Flags for pack-d64 command
 	filesPackD64Cmd.Flags().String("name", "", "Disk name (max 16 chars, defaults to directory name)")

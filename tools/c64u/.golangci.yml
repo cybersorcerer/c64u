@@ -1,0 +1,30 @@
+version: "2"
+
+linters:
+  settings:
+    errcheck:
+      exclude-functions:
+        # Says goodbye once the transfer is over; nothing depends on the answer.
+        - (*github.com/jlaffaye/ftp.ServerConn).Quit
+    staticcheck:
+      checks:
+        # golangci-lint's defaults ...
+        - all
+        - -ST1000
+        - -ST1003
+        - -ST1016
+        - -ST1020
+        - -ST1021
+        - -ST1022
+        # ... without the quickfixes, which suggest a style rather than find a defect.
+        - -QF*
+  exclusions:
+    presets:
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters: [errcheck]
+      # Writes into a bytes.Buffer, which cannot fail.
+      - path: internal/crt/crt\.go
+        linters: [errcheck]
+        text: binary\.Write
