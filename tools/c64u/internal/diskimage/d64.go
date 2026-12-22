@@ -16,10 +16,12 @@ const (
 
 	// Sector and track layout
 	SectorSize       = 256
+	sectorDataSize   = SectorSize - 2 // the first 2 bytes link to the next sector
 	MaxTracks35      = 35
 	MaxTracks40      = 40
 	MaxDirEntries    = 144 // 18 sectors * 8 entries per sector
-	DirEntrySize     = 32
+	DirEntrySize     = 32  // distance between entries
+	dirEntryBytes    = 30  // bytes in an entry; the last one ends with the sector
 	EntriesPerSector = 8
 
 	// Track/sector locations
@@ -416,10 +418,7 @@ func ReadD64Directory(data []byte) ([]DirEntry, string, int, error) {
 
 		for i := 0; i < EntriesPerSector; i++ {
 			entryStart := 2 + i*DirEntrySize
-			if entryStart+DirEntrySize > len(sec) {
-				break
-			}
-			entry := sec[entryStart : entryStart+DirEntrySize]
+			entry := sec[entryStart : entryStart+dirEntryBytes]
 			fileType := entry[0]
 			if fileType == 0x00 {
 				continue
@@ -481,10 +480,7 @@ func extractFileData(data []byte, name string) ([]byte, error) {
 
 		for i := 0; i < EntriesPerSector; i++ {
 			entryStart := 2 + i*DirEntrySize
-			if entryStart+DirEntrySize > len(sec) {
-				break
-			}
-			entry := sec[entryStart : entryStart+DirEntrySize]
+			entry := sec[entryStart : entryStart+dirEntryBytes]
 			if entry[0] == 0x00 {
 				continue
 			}
@@ -623,7 +619,7 @@ func (d *D64) addFileData(filename string, data []byte, fileType byte) error {
 	}
 
 	// Calculate number of sectors needed
-	sectorsNeeded := (len(data) + SectorSize - 1) / SectorSize
+	sectorsNeeded := (len(data) + sectorDataSize - 1) / sectorDataSize
 	if sectorsNeeded == 0 {
 		sectorsNeeded = 1 // Minimum 1 sector
 	}
@@ -644,19 +640,12 @@ func (d *D64) addFileData(filename string, data []byte, fileType byte) error {
 	for i := 0; i < sectorsNeeded; i++ {
 		// Find free sector
 		sector, err := d.findFreeSector(currentTrack, currentSector)
-		if err != nil {
-			// Try next track
-			currentTrack--
-			if currentTrack == DirTrack {
-				currentTrack--
-			}
-			if currentTrack < 1 {
+		for err != nil {
+			currentTrack = nextDataTrack(currentTrack)
+			if currentTrack == 0 {
 				return fmt.Errorf("disk full: cannot allocate sector for file")
 			}
 			sector, err = d.findFreeSector(currentTrack, 0)
-			if err != nil {
-				return err
-			}
 		}
 
 		// Allocate sector
@@ -675,8 +664,8 @@ func (d *D64) addFileData(filename string, data []byte, fileType byte) error {
 		sectorData := d.data[offset : offset+SectorSize]
 
 		// Calculate data to write to this sector
-		dataStart := i * (SectorSize - 2) // First 2 bytes are link
-		dataEnd := dataStart + (SectorSize - 2)
+		dataStart := i * sectorDataSize
+		dataEnd := dataStart + sectorDataSize
 		if dataEnd > len(data) {
 			dataEnd = len(data)
 		}
@@ -685,10 +674,9 @@ func (d *D64) addFileData(filename string, data []byte, fileType byte) error {
 		isLastSector := (i == sectorsNeeded-1)
 
 		if isLastSector {
-			// Last sector: track = 0, sector = bytes used
-			bytesUsed := (dataEnd - dataStart) + 2 // +2 for the link bytes
+			// Last sector: track = 0, sector = position of the last used byte
 			sectorData[0] = 0x00
-			sectorData[1] = byte(bytesUsed)
+			sectorData[1] = byte(dataEnd - dataStart + 1)
 		} else {
 			// Link to next sector (will be filled in next iteration)
 			// For now, just mark as continuing
@@ -713,15 +701,14 @@ func (d *D64) addFileData(filename string, data []byte, fileType byte) error {
 	}
 
 	// Write directory entry
-	// dirEntry points to start of 32-byte entry (already offset by allocateDirectoryEntry)
-	// Directory entry format (each entry is 32 bytes):
+	// dirEntry points to start of the entry (already offset by allocateDirectoryEntry)
+	// Directory entry format:
 	// 0x00: File type (with flags in high bits)
 	// 0x01: Track of first data sector
 	// 0x02: Sector of first data sector
 	// 0x03-0x12: Filename (16 bytes PETSCII, padded with $A0)
 	// 0x13-0x1B: REL file side-sector info (zero for PRG/SEQ/USR)
 	// 0x1C-0x1D: File size in sectors (low byte, high byte)
-	// 0x1E-0x1F: Unused (zero)
 
 	dirEntry[0x00] = fileType
 	dirEntry[0x01] = byte(firstTrack)
@@ -740,11 +727,23 @@ func (d *D64) addFileData(filename string, data []byte, fileType byte) error {
 	dirEntry[0x1C] = byte(sectorsNeeded & 0xFF)
 	dirEntry[0x1D] = byte((sectorsNeeded >> 8) & 0xFF)
 
-	// Bytes 0x1E-0x1F: Unused
-	dirEntry[0x1E] = 0x00
-	dirEntry[0x1F] = 0x00
-
 	return nil
+}
+
+// nextDataTrack returns the track to fill after the given one: from 17 down to
+// 1, then from 19 up to 35. It returns 0 when there is none left. Tracks 36-40
+// are never used, because their BAM entries would overwrite the disk name.
+func nextDataTrack(track int) int {
+	switch {
+	case track == 1:
+		return DirTrack + 1
+	case track < DirTrack:
+		return track - 1
+	case track < MaxTracks35:
+		return track + 1
+	default:
+		return 0
+	}
 }
 
 // allocateDirectoryEntry finds and returns a free directory entry
@@ -761,15 +760,21 @@ func (d *D64) allocateDirectoryEntry() ([]byte, error) {
 		// For simplicity, we check if the track link is valid
 		if sector > DirStartSector && dirSector[0x00] == 0x00 && dirSector[0x01] == 0x00 {
 			// This directory sector isn't initialized yet
-			// Initialize it
+			// Initialize it and link the previous sector to it
 			dirSector[0x00] = 0x00
 			dirSector[0x01] = 0xFF
+			prevOffset, err := d.getSectorOffset(DirTrack, sector-1)
+			if err != nil {
+				return nil, err
+			}
+			d.data[prevOffset] = DirTrack
+			d.data[prevOffset+1] = byte(sector)
 		}
 
 		// Look for free entry (file type = 0x00 or DEL)
 		for i := 0; i < EntriesPerSector; i++ {
 			entryOffset := 0x02 + i*DirEntrySize
-			entry := dirSector[entryOffset : entryOffset+DirEntrySize]
+			entry := dirSector[entryOffset : entryOffset+dirEntryBytes]
 
 			// Check file type at byte 0 of directory entry
 			if entry[0x00] == FileTypeDEL || entry[0x00] == 0x00 {
