@@ -932,6 +932,7 @@ tools/c64u/
 │   ├── video/         # Video stream window, keyboard/joystick/mouse (Ebitengine)
 │   ├── videoexec/     # Finds and starts c64u-video
 │   └── wol/           # Wake-on-LAN for machine poweron
+├── test/video-window/ # Tests the video window on a Windows or Linux desktop
 ├── go.mod
 └── Makefile
 
