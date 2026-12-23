@@ -67,8 +67,8 @@ older.
   serves; the device loads them when it is switched on, or at once from the Ultimate menu.
 - **Video window as keyboard, joystick and mouse** — keys are held like on real hardware, so games,
   the Ultimate menu and the machine code monitor work, not only BASIC; gamepads are joysticks;
-  the mouse works in GEOS. Tested on macOS only so far — if you use Linux or Windows, please
-  help: [#14](https://github.com/cybersorcerer/c64u/issues/14).
+  the mouse works in GEOS. Tested on macOS, Windows 11 and Ubuntu; what still needs testers
+  is in [#14](https://github.com/cybersorcerer/c64u/issues/14).
 - **Configuration backup** — `c64u config restore` puts a backup from `config export` back and
   saves it to flash; `c64u config import` copies a setup onto a second device.
 - `c64u machine read-mem --disasm` disassembles, illegal opcodes included.
@@ -502,6 +502,9 @@ works everywhere.
 
 **Video Stream**: Opens a native 768×544 window (2× scaled) with accurate VIC colors. PAL (384×272) and NTSC (384×240) supported.
 
+On Windows the firewall asks on the first start whether `c64u-video.exe` may use the network. Allow
+it: the picture arrives as UDP packets from the C64, and without them the window stays black.
+
 While the video window has focus it is the C64's keyboard, joystick and mouse. Keys are held as
 long as you hold them, so games, the Ultimate menu and its machine code monitor work as well as
 BASIC. This uses the REST API's `machine:input`, which came with firmware 1.2.0 on the C64
@@ -553,13 +556,13 @@ your layout's labels.
 
 Losing focus or closing the window releases everything the window was holding.
 
-**Tested on** — macOS with a German keyboard, an Xbox controller and a trackpad, against a C64
-Ultimate on firmware 1.2.1. The Windows and Linux builds are compiled from the same code and the
-Linux window opens under GNOME on Wayland, but keyboard, gamepad and mouse are untested there, as
-are other keyboard layouts (US, French, …). If you try them, please report what works and what
-does not in [issue #14](https://github.com/cybersorcerer/c64u/issues/14), which has a short
-checklist: your system, your layout, and what arrived on the C64
-(`c64u machine read-mem 0400 --length 40` shows the first screen line).
+**Tested on** — macOS (Xbox controller, trackpad), Windows 11 and Ubuntu 24.04 with GNOME on
+Wayland, against a C64 Ultimate on firmware 1.2.1. All three were typed on with a German keyboard;
+the US and French layouts were checked with simulated keys on Windows and Ubuntu. Windows and Ubuntu
+ran in virtual machines, the gamepad on Ubuntu was a simulated Xbox 360 pad. Untested are real
+gamepads on Windows and Linux, the mouse in GEOS there, X11 sessions and keyboards with other
+layouts. If you try one, please report what works and what does not in
+[issue #14](https://github.com/cybersorcerer/c64u/issues/14).
 
 **Audio Stream**: Plays 48 kHz stereo 16-bit PCM from the C64 audio mixer with automatic gap compensation.
 

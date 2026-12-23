@@ -17,6 +17,11 @@ type Sender interface {
 // How long the syncer waits after a failed call before it tries again.
 var retryDelay = 250 * time.Millisecond
 
+// keyReadTime is how long a key is down before a modifier may change. The
+// KERNAL reads the keyboard every 17ms and programs once a frame, 20ms at
+// most; this leaves room for two reads.
+const keyReadTime = 40 * time.Millisecond
+
 // Mouse motion beyond one report is carried to the next batch, but only this
 // much of it, so a fast swipe cannot leave the pointer drifting for seconds.
 const maxMouseCarry = 254
@@ -55,6 +60,7 @@ type Syncer struct {
 	// owned by the run goroutine
 	pauseMove  bool
 	retryAfter time.Time
+	keyDown    time.Time // when a key last went down
 }
 
 // New starts a syncer that sends through s.
@@ -289,7 +295,8 @@ var modifierKeys = map[string]bool{"left_shift": true, "right_shift": true, "ctr
 // and then the key rows sees both of one call at once, and when the call lands
 // between the two reads it takes the key without the Shift - or with one just
 // let go. So a modifier goes down in a call of its own before the key, and
-// comes up in one of its own after a tap, unless held says it is held anyway.
+// comes up in one of its own after a tap, unless held says it is held anyway;
+// send leaves the program time to read the key in between.
 func apart(events []api.InputEvent, held Set) [][]api.InputEvent {
 	var calls [][]api.InputEvent
 	var cur []api.InputEvent
@@ -363,6 +370,24 @@ func eventsFrom(log []entry) []api.InputEvent {
 	return events
 }
 
+// changes reports whether events change a modifier and whether they put
+// another key down.
+func changes(events []api.InputEvent) (mod, key bool) {
+	for _, ev := range events {
+		if ev.Kind != "keyboard" {
+			continue
+		}
+		for _, name := range ev.Inputs {
+			if modifierKeys[name] {
+				mod = true
+			} else if ev.Transition != "release" {
+				key = true
+			}
+		}
+	}
+	return mod, key
+}
+
 // send delivers the calls in order. A failure makes the next call start over
 // from release_all: a press the device applied before the error, or a batch
 // that got through before a later one failed, must not stay down.
@@ -374,10 +399,17 @@ func (y *Syncer) send(snap State, calls [][]api.InputEvent) {
 		batches = append(batches, api.SplitInputBatches(call)...)
 	}
 	for _, batch := range batches {
+		mod, key := changes(batch)
+		if mod {
+			time.Sleep(time.Until(y.keyDown.Add(keyReadTime)))
+		}
 		if y.stopped() {
 			return // run sends release_all next
 		}
 		last, err = y.sender.MachineInput(batch)
+		if key {
+			y.keyDown = time.Now()
+		}
 		if err == nil && len(last.Errors) > 0 {
 			err = sendError(last.Errors)
 		}

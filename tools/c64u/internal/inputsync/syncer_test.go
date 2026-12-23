@@ -520,3 +520,31 @@ func TestSyncer_ShiftClickGetsShiftFirst(t *testing.T) {
 		t.Errorf("calls = %+v, want %+v", got, want)
 	}
 }
+
+// The C64 reads its keyboard about every 17ms: a Shift that changes sooner
+// after a key went down is missing from that key, or lands on it.
+func TestSyncer_ModifierWaitsUntilKeyIsRead(t *testing.T) {
+	f := &fakeSender{}
+	y := newSyncer(t, f)
+	y.Update(State{Taps: []Tap{
+		{Kind: "keyboard", Inputs: []string{"a"}},
+		{Kind: "keyboard", Inputs: []string{"left_shift", "2"}},
+	}})
+	eventually(t, "four calls", func() bool { return len(f.snapshot()) == 4 })
+	want := [][]api.InputEvent{
+		{kbd("tap", "a")},
+		{kbd("press", "left_shift")},
+		{kbd("tap", "2")},
+		{kbd("release", "left_shift")},
+	}
+	if got := f.snapshot(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("calls = %v, want %v", got, want)
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, i := range []int{1, 3} {
+		if gap := f.times[i].Sub(f.times[i-1]); gap < keyReadTime {
+			t.Errorf("call %d came %v after the key, want at least %v", i, gap, keyReadTime)
+		}
+	}
+}
