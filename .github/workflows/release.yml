@@ -74,16 +74,10 @@ jobs:
           name: ${{ matrix.asset }}
           path: tools/c64u/${{ matrix.asset }}
 
+  # One job for both architectures: macOS runners are scarce, and a release
+  # waits for every job.
   build-darwin:
     runs-on: macos-latest
-    strategy:
-      matrix:
-        include:
-          - goarch: amd64
-            asset: c64u_Darwin_x86_64.tar.gz
-          - goarch: arm64
-            asset: c64u_Darwin_arm64.tar.gz
-
     steps:
       - uses: actions/checkout@v4
         with:
@@ -93,11 +87,10 @@ jobs:
         with:
           go-version: '1.25'
 
-      - name: Build
+      - name: Build and package
         working-directory: tools/c64u
         env:
           GOOS: darwin
-          GOARCH: ${{ matrix.goarch }}
           CGO_ENABLED: 1
           # Ebitengine's Metal backend still calls CVDisplayLink, deprecated in
           # macOS 15. The warnings come from the dependency and would otherwise
@@ -107,19 +100,22 @@ jobs:
           VERSION=$(git describe --tags --always --dirty)
           COMMIT=$(git rev-parse --short HEAD)
           DATE=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-          go build \
-            -ldflags "-s -w -X main.version=${VERSION} -X main.commit=${COMMIT} -X main.date=${DATE}" \
-            -o c64u ./cmd/c64u
-          go build -ldflags "-s -w" -o c64u-video ./cmd/c64u-video
-
-      - name: Package
-        working-directory: tools/c64u
-        run: tar czf ${{ matrix.asset }} c64u c64u-video -C ../.. README.md
+          build() {
+            export GOARCH=$1
+            go build \
+              -ldflags "-s -w -X main.version=${VERSION} -X main.commit=${COMMIT} -X main.date=${DATE}" \
+              -o c64u ./cmd/c64u
+            go build -ldflags "-s -w" -o c64u-video ./cmd/c64u-video
+            tar czf "$2" c64u c64u-video -C ../.. README.md
+          }
+          build amd64 c64u_Darwin_x86_64.tar.gz
+          build arm64 c64u_Darwin_arm64.tar.gz
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.asset }}
-          path: tools/c64u/${{ matrix.asset }}
+          name: c64u_Darwin
+          path: tools/c64u/c64u_Darwin_*.tar.gz
+          if-no-files-found: error
 
   # The skill archives and wedge.crt are not built here: both need Kick
   # Assembler, and theweb.dk answers scripts with a "One moment, please..."
