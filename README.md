@@ -24,6 +24,30 @@ The boot is shown at four times its speed.*
 - **Agent Skills**: Portable C64 knowledge packs for AI coding agents — Claude Code, opencode, pi, Hermes and others
 - **Ultimate Wedge**: A cartridge that adds directory, load, save, copy, text-viewing, disk-mount, memory-dump and REU-image commands to stock BASIC, straight onto the Ultimate filesystem
 
+## What's New in v1.2.3
+
+**Changed**
+
+- **The video window is a program of its own, `c64u-video`.** Install it beside `c64u` or on your
+  PATH; the downloads contain both. Before, every `c64u` command loaded the graphics system, and on
+  macOS a script that called `c64u` thousands of times could take the desktop session down.
+- `--verbose` writes to stderr, so `--json --verbose` leaves clean JSON on stdout. A script that
+  read the request log from stdout needs `2>&1` now.
+- The video window is tested on Windows 11 and Ubuntu 24.04 too, see
+  [Data Streams](#data-streams-c64-ultimate-only).
+- The `c64-knowledge` skill covers the socket formats of the Ultimate Command Interface on
+  firmware 1.2.1.
+
+**Fixed**
+
+- **Characters that need Shift arrive with it.** In the video window `"` often came out as `2`,
+  `?` as `/` and a capital as its small letter: Shift was let go before the C64 had read the key.
+  It now stays down long enough.
+- `c64u fs upload` on Windows creates the missing directories on the device. It used to create one
+  with backslashes in its name, and the upload failed.
+- `c64u files pack-d64` writes complete images: some files lost their last bytes, and directories
+  longer than one sector were cut short.
+
 ## What's New in v1.2.2
 
 **New**
@@ -888,6 +912,7 @@ format of `set-multiple`, and report settings the device does not know instead o
 ```text
 tools/c64u/
 ├── cmd/c64u/          # CLI entry point and command definitions
+├── cmd/c64u-video/    # The video window, a program of its own
 ├── internal/
 │   ├── api/           # REST API client
 │   ├── audio/         # Audio stream receiver and playback
@@ -905,6 +930,7 @@ tools/c64u/
 │   ├── softiec/       # SoftIEC drive: settings, directory, saved partitions
 │   ├── tui/           # Interactive terminal UI (Bubble Tea)
 │   ├── video/         # Video stream window, keyboard/joystick/mouse (Ebitengine)
+│   ├── videoexec/     # Finds and starts c64u-video
 │   └── wol/           # Wake-on-LAN for machine poweron
 ├── go.mod
 └── Makefile
