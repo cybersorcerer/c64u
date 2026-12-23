@@ -8,3 +8,6 @@ docs/superpowers/
 .superpowers/
 docs/1541u-*
 /c64u
+
+# macOS Finder
+.DS_Store
