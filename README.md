@@ -207,7 +207,7 @@ Download the latest release from [GitHub Releases](https://github.com/cybersorce
 - `c64u_Darwin_arm64.tar.gz` - macOS (Apple Silicon)
 - `c64u_Linux_x86_64.tar.gz` - Linux (x86_64)
 - `c64u_Linux_arm64.tar.gz` - Linux (ARM64)
-- `c64u_Windows_x86_64.tar.gz` - Windows
+- `c64u_Windows_x86_64.zip` - Windows
 
 **Quick Install (macOS/Linux):**
 
@@ -224,7 +224,7 @@ c64u version
 
 **Windows:**
 
-1. Download `c64u_Windows_x86_64.tar.gz`
+1. Download `c64u_Windows_x86_64.zip`
 2. Extract `c64u.exe` and `c64u-video.exe` into the same directory
 3. Add the directory to your PATH
 
