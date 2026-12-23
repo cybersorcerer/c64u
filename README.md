@@ -403,7 +403,7 @@ missing or wrong password the device answers 403 and `c64u` says so.
 --port int         HTTP port, default 80 (env: C64U_PORT)
 --password string  Network password of the device (env: C64U_PASSWORD)
 --json             Output in JSON format
---verbose          Show HTTP requests/responses
+--verbose          Show HTTP requests/responses on stderr
 --debug, -d        Debug logging to ~/.local/share/c64u/c64u.log
 --no-color         Disable colored output
 ```

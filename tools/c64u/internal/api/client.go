@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"time"
 )
 
@@ -73,7 +74,7 @@ func (c *Client) Get(endpoint string, params map[string]string) (*Response, erro
 	}
 
 	if c.Verbose {
-		fmt.Printf("→ GET %s\n", reqURL.String())
+		fmt.Fprintf(os.Stderr, "→ GET %s\n", reqURL.String())
 	}
 
 	req, err := http.NewRequest(http.MethodGet, reqURL.String(), nil)
@@ -108,7 +109,7 @@ func (c *Client) Put(endpoint string, params map[string]string) (*Response, erro
 	}
 
 	if c.Verbose {
-		fmt.Printf("→ PUT %s\n", reqURL.String())
+		fmt.Fprintf(os.Stderr, "→ PUT %s\n", reqURL.String())
 	}
 
 	req, err := http.NewRequest(http.MethodPut, reqURL.String(), nil)
@@ -143,7 +144,7 @@ func (c *Client) Post(endpoint string, body io.Reader, params map[string]string)
 	}
 
 	if c.Verbose {
-		fmt.Printf("→ POST %s\n", reqURL.String())
+		fmt.Fprintf(os.Stderr, "→ POST %s\n", reqURL.String())
 	}
 
 	req, err := http.NewRequest(http.MethodPost, reqURL.String(), body)
@@ -174,8 +175,8 @@ func (c *Client) PostJSON(endpoint string, data interface{}) (*Response, error) 
 	reqURL := c.BaseURL + endpoint
 
 	if c.Verbose {
-		fmt.Printf("→ POST %s\n", reqURL)
-		fmt.Printf("  Body: %s\n", string(jsonData))
+		fmt.Fprintf(os.Stderr, "→ POST %s\n", reqURL)
+		fmt.Fprintf(os.Stderr, "  Body: %s\n", string(jsonData))
 	}
 
 	req, err := http.NewRequest(http.MethodPost, reqURL, bytes.NewBuffer(jsonData))
@@ -204,9 +205,9 @@ func (c *Client) parseResponse(resp *http.Response) (*Response, error) {
 	}
 
 	if c.Verbose {
-		fmt.Printf("← %d %s\n", resp.StatusCode, resp.Status)
+		fmt.Fprintf(os.Stderr, "← %d %s\n", resp.StatusCode, resp.Status)
 		if len(body) > 0 {
-			fmt.Printf("  Response: %s\n", string(body))
+			fmt.Fprintf(os.Stderr, "  Response: %s\n", string(body))
 		}
 	}
 
