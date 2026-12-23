@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -171,9 +172,8 @@ func (c *Client) FTPUpload(localPath, remotePath string) error {
 	defer file.Close()
 
 	// Create remote directories if needed
-	remoteDir := filepath.Dir(remotePath)
-	if remoteDir != "." && remoteDir != "/" {
-		c.ftpMkdirAll(conn, remoteDir)
+	for _, dir := range remoteParents(remotePath) {
+		conn.MakeDir(dir) //nolint:errcheck // dir might exist
 	}
 
 	if err := conn.Stor(remotePath, file); err != nil {
@@ -253,17 +253,14 @@ func (c *Client) FTPMkdir(path string) error {
 	return nil
 }
 
-// ftpMkdirAll creates all directories in path (like mkdir -p)
-func (c *Client) ftpMkdirAll(conn *ftp.ServerConn, path string) {
-	parts := strings.Split(strings.TrimPrefix(path, "/"), "/")
-	current := ""
-	for _, part := range parts {
-		if part == "" {
-			continue
-		}
-		current = filepath.Join(current, part)
-		conn.MakeDir("/" + current) //nolint:errcheck // dir might exist
+// remoteParents lists the directories above a file on the device, outermost
+// first.
+func remoteParents(remotePath string) []string {
+	var dirs []string
+	for dir := path.Dir("/" + remotePath); dir != "/"; dir = path.Dir(dir) {
+		dirs = append([]string{dir}, dirs...)
 	}
+	return dirs
 }
 
 // FTPDelete deletes a file on C64 Ultimate via FTP
