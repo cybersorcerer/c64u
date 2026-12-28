@@ -6,6 +6,7 @@ require (
 	github.com/charmbracelet/bubbles v0.21.0
 	github.com/charmbracelet/bubbletea v1.3.10
 	github.com/charmbracelet/lipgloss v1.1.0
+	github.com/cybersorcerer/c64.nvim/skills v0.0.0
 	github.com/ebitengine/oto/v3 v3.5.0
 	github.com/hajimehoshi/ebiten/v2 v2.10.6
 	github.com/jlaffaye/ftp v0.2.0
@@ -57,3 +58,6 @@ require (
 	gopkg.in/ini.v1 v1.67.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
+
+// Not published: the skills in this repository, embedded into the binary.
+replace github.com/cybersorcerer/c64.nvim/skills => ../../skills

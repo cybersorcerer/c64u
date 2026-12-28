@@ -22,6 +22,8 @@ VIDEO_NAME := c64u-video
 BUILD_DIR := build
 DIST_DIR := dist
 GO_FILES := $(shell find . -name '*.go' -type f)
+# Embedded into the binary for "c64u skill" (../../skills/embed.go).
+SKILL_FILES := $(wildcard ../../skills/*.go ../../skills/*/SKILL.md ../../skills/*/references/* ../../skills/*/examples/*)
 
 # Go build flags
 LDFLAGS := -ldflags "-X main.version=$(VERSION) -X main.commit=$(COMMIT) -X main.date=$(DATE)"

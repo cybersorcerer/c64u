@@ -38,6 +38,10 @@ func TestCommandsThatNeedNoDeviceRunWithoutConfig(t *testing.T) {
 		{"cli-config", "init"},
 		{"cli-config", "show"},
 		{"completion", "bash"},
+		{"skill", "setup"},
+		{"skill", "status"},
+		{"skill", "remove"},
+		{"skill", "show", "c64u-cli"},
 	} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			isolate(t)
