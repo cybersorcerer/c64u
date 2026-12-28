@@ -43,7 +43,8 @@ The boot is shown at four times its speed.*
 - `c64u files info` and `c64u fs cat` print the file information. They reported "No files found" and
   "No file information available" for every file; only `--json` worked.
 - The command reference of the `c64u-cli` skill lacked `--ip`, `--tui` and `--bus-id`, and the
-  arguments of `drives softiec bus-id` and `root`.
+  arguments of `drives softiec bus-id` and `root`. Its disk image workflow passed local paths to
+  commands that work on the device.
 
 ## What's New in v1.2.3
 

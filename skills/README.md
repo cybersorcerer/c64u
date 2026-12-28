@@ -15,7 +15,7 @@ other ways to install them.
 ```
 skills/
   README.md                    this file
-  Makefile                     make check / make dist
+  Makefile                     make check / make dist / make clean
   embed.go, go.mod             embeds the skills into the c64u binary
   c64-knowledge/
     SKILL.md                   entry point: frontmatter + routing table
@@ -46,12 +46,12 @@ Each layer loads only when the one above decided it was relevant:
 
 | Layer | Size | When it enters context |
 |---|---|---|
-| `description` | ~60 tokens | always - it is what the agent matches against |
-| `SKILL.md` body | ~1k tokens | once the skill is judged relevant |
-| one `references/*.md` | ~1.5-2k tokens | when that specific topic comes up |
+| `description` | ~100-150 tokens | always - it is what the agent matches against |
+| `SKILL.md` body | ~1.3k tokens | once the skill is judged relevant |
+| one `references/*.md` | ~1-4.5k tokens, mostly under 2.5k | when that specific topic comes up |
 | `examples/*.asm` | - | only when code is needed, and preferably assembled, not read |
 
-Reading all of `c64-knowledge` costs roughly 12k tokens. The intended path costs about 2k. A
+Reading all of `c64-knowledge` costs roughly 26k tokens. The intended path costs about 3k. A
 harness that simply concatenates everything still works, it just gives up the saving.
 
 ## Making the skills available to a harness
