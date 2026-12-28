@@ -21,6 +21,10 @@ For C64 hardware questions - register addresses, screen codes, SID frequencies -
 | How do I put in a different character set or KERNAL ROM | `references/workflows.md` |
 | How do I write a test script that runs against the real machine, wait without `sleep`, type text with capitals | `references/hardware-tests.md` |
 | Why did my write not stick, why can't I control a game, why won't a stream start, what is U64-only | `references/limits.md` |
+| Which commands change something lasting, how can the user restrict what an agent may run | `references/restrictions.md` |
+
+Written for c64u v1.2.3. `c64u version` shows what is installed. Where the two differ, or a
+command is not covered here, `c64u <command> --help` is right.
 
 ## Connecting
 
@@ -91,6 +95,19 @@ If `c64u info` fails, nothing else will. Check that before debugging anything do
    From firmware 1.2 on it only reaches its partitions, by default just `/Temp/`; add more with
    `c64u drives softiec partitions set` (loaded at power-on, or at once with Load in the menu).
    See `references/workflows.md`.
+
+## What you may run
+
+Every command is allowed unless the user, a project instruction file or the harness says
+otherwise. If one of them restricts a command, ask instead of looking for another way to the same
+effect. The commands with a lasting effect are listed in `references/restrictions.md`.
+
+## After a timeout
+
+A timeout does not mean that nothing happened: the device may have carried the command out and
+only the answer got lost. Look at the state first (`machine read-mem`, `drives list`, `fs ls`),
+then decide whether to send it again. A repeated `sendkey` types the text twice, a repeated `run-prg`
+starts the program over.
 
 ## Leaving the machine clean
 

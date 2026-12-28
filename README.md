@@ -1011,6 +1011,10 @@ ChatGPT takes a zip upload in Settings instead of a directory — use the per-sk
 See [skills/README.md](skills/README.md) for the per-tool directory table, the Hermes
 configuration, and how to verify or package the skills yourself.
 
+An agent using the skills may run every `c64u` command by default.
+[restrictions.md](skills/c64u-cli/references/restrictions.md) lists the commands with a lasting
+effect and shows how to have the agent ask first, or how to block them.
+
 ## Building
 
 ```bash

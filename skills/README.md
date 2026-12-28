@@ -163,6 +163,12 @@ files itself - that is what `AGENTS.md` in the repository root does.
 A note on symlinks: git tracks them and they work on macOS and Linux. On Windows they need
 developer mode or `git config core.symlinks true`; otherwise copy the directory.
 
+## Restricting what an agent may do
+
+The skills allow every `c64u` command by default. To have the agent ask first, or to block single
+commands such as `fs rm`, see
+[c64u-cli/references/restrictions.md](c64u-cli/references/restrictions.md).
+
 ## Verifying and packaging
 
 ```sh
@@ -172,8 +178,9 @@ make -C skills/c64-knowledge check-hw  # run the examples on a real device
 ```
 
 `check` runs each skill's own Makefile: `c64-knowledge` assembles every example, `c64u-cli`
-walks the CLI's command tree and confirms that every command its reference documents still
-exists. `dist` runs `check` first, so a broken skill fails the packaging rather than shipping.
+compares its command reference with the CLI, commands and flags, in both directions, and the
+version named in `SKILL.md` with `RELEASE` in `tools/c64u/Makefile`. `dist` runs `check` first,
+so a broken skill fails the packaging rather than shipping.
 
 `check-hw` goes further and proves the reference values themselves. Assembling shows an example
 is valid 6502; only running it on hardware and reading back what it changed shows that the

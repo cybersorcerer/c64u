@@ -2,7 +2,8 @@
 # Build automation for the C64 Ultimate CLI tool
 
 # Version information
-# RELEASE is the version this tree builds — bump it when starting a release.
+# RELEASE is the version this tree builds — bump it when starting a release,
+# together with the version named in skills/c64u-cli/SKILL.md.
 # It no longer comes from `git describe`, which reported the last tag plus a
 # commit count (v0.8.1-42-g38f783c) rather than the version being worked on.
 # The commit is reported separately, so a build stays identifiable either way.
