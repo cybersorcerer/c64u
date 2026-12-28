@@ -43,7 +43,17 @@ all: build
 .PHONY: build
 build: $(BUILD_DIR)/$(BINARY_NAME) $(BUILD_DIR)/$(VIDEO_NAME)
 
-$(BUILD_DIR)/$(BINARY_NAME): $(GO_FILES) $(SKILL_FILES) Makefile
+# The version and commit in the binary change without any source file changing: a
+# commit makes "-dirty" go away. The stamp is only rewritten when they differ, so
+# the binary is rebuilt then and only then.
+VERSION_STAMP := $(BUILD_DIR)/.version
+
+.PHONY: FORCE
+$(VERSION_STAMP): FORCE
+	@mkdir -p $(BUILD_DIR)
+	@echo "$(VERSION) $(COMMIT)" | cmp -s - $@ || echo "$(VERSION) $(COMMIT)" > $@
+
+$(BUILD_DIR)/$(BINARY_NAME): $(GO_FILES) $(SKILL_FILES) $(VERSION_STAMP) Makefile
 	@echo "Building $(BINARY_NAME) $(VERSION)..."
 	@mkdir -p $(BUILD_DIR)
 	@test -d ./cmd/c64u || (echo "Error: ./cmd/c64u directory not found" && exit 1)
@@ -155,8 +165,7 @@ release-assets:
 		echo "No GitHub release $(RELEASE) yet - push the tag and wait for the Release workflow"; \
 		exit 1; }
 	$(MAKE) -C ../../c64/wedge clean all
-	rm -rf ../../skills/dist
-	$(MAKE) -C ../../skills dist
+	$(MAKE) -C ../../skills clean dist
 	@rm -rf $(ASSETS_DIR)
 	@mkdir -p $(ASSETS_DIR)
 	@cp ../../c64/wedge/build/wedge.crt ../../skills/dist/*.tar.gz ../../skills/dist/*.zip $(ASSETS_DIR)/
