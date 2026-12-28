@@ -43,7 +43,7 @@ c64u machine menu-button                       # as if the Menu button was press
 c64u machine poweroff                          # remembers the Wi-Fi MAC, warns if it cannot wake
 c64u machine poweron [--mac MAC] [--no-wait]   # Wake-on-LAN; MAC from --mac, wifi_mac in config.toml, last poweroff
 
-c64u machine read-mem <address> [--length N | --to ADDR] [-o FILE] [--raw]
+c64u machine read-mem <address> [--length N | --to ADDR] [-o, --output FILE] [--raw]
 c64u machine read-mem <address> [--length N | --to ADDR] --disasm   # 6502, illegal opcodes marked *
 c64u machine write-mem <address> <hexdata>
 c64u machine write-mem-file <address> <file>
@@ -232,7 +232,10 @@ c64u drives on | off | reset <drive>
 c64u drives set-mode <drive> <mode>
 c64u drives load-rom        <drive> <file>
 c64u drives load-rom-upload <drive> <local-file>
-c64u drives softiec status | enable | disable [--completely] | bus-id | root
+c64u drives softiec status
+c64u drives softiec enable [--bus-id N] | disable [--completely]
+c64u drives softiec bus-id <id>                # IEC device number, without switching it on or off
+c64u drives softiec root <path>                # typed at the BASIC prompt, see workflows.md
 c64u drives softiec partitions                 # active now, and saved in the partition file
 c64u drives softiec partitions set N=[NAME:]PATH...   # e.g. 1=RAMDISK:/Temp 2=USB:/USB0/
 c64u drives softiec partitions clear
@@ -315,13 +318,14 @@ c64u config set "C64 and Cartridge Settings" "RAM Expansion Unit" Enabled
 ```
 c64u streams listen video      # native window, 768x544; keyboard, gamepads and mouse reach the C64
 c64u streams listen audio      # playback through local speakers
-c64u streams listen debug      # raw debug stream to stdout, --raw to pipe
+c64u streams listen debug      # raw debug stream to stdout, --raw to pipe,
+                               # --tui for a full-screen live disassembler (needs a terminal)
 c64u streams start <stream> <ip>
 c64u streams stop  <stream>
 ```
 
-`listen` detects the local IP, starts the stream and stops it on exit, which is what you want
-almost always. `start`/`stop` are the manual halves for cases where the receiver is elsewhere.
+`listen` detects the local IP (`--ip` overrides it), starts the stream and stops it on exit, which
+is what you want almost always. `start`/`stop` are the manual halves for cases where the receiver is elsewhere.
 
 Ports: video 11000, audio 11001, debug 11002.
 
