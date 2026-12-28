@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/cybersorcerer/c64.nvim/tools/c64u/internal/output"
 	"github.com/spf13/cobra"
@@ -351,40 +350,7 @@ Examples:
 		if jsonOut {
 			formatter.PrintData(resp.Data)
 		} else {
-			files, ok := resp.Data["files"].([]interface{})
-			if !ok || len(files) == 0 {
-				formatter.Info("No file information available")
-				return
-			}
-
-			formatter.PrintHeader(fmt.Sprintf("File Information: %s", path))
-			fmt.Println()
-
-			for _, fileData := range files {
-				fileMap, ok := fileData.(map[string]interface{})
-				if !ok {
-					continue
-				}
-
-				for fileName, fileInfo := range fileMap {
-					info, ok := fileInfo.(map[string]interface{})
-					if !ok {
-						continue
-					}
-
-					formatter.PrintKeyValue("Name", fileName)
-
-					if size, ok := info["size"].(float64); ok {
-						formatter.PrintKeyValue("Size", fmt.Sprintf("%d bytes", int(size)))
-					}
-
-					if ext, ok := info["extension"].(string); ok && ext != "" {
-						formatter.PrintKeyValue("Type", strings.ToUpper(ext))
-					}
-
-					fmt.Println()
-				}
-			}
+			printFileInfo(path, resp.Data)
 		}
 	},
 }

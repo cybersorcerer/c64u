@@ -141,10 +141,33 @@ Commands include getting file info and creating disk images (D64, D71, D81, DNP)
 	},
 }
 
+// printFileInfo prints what the device reports about a file: one object, also
+// when the path is a wildcard that matches several.
+func printFileInfo(path string, data map[string]interface{}) {
+	info, ok := data["files"].(map[string]interface{})
+	if !ok {
+		formatter.Info("No file information available")
+		return
+	}
+
+	formatter.PrintHeader(fmt.Sprintf("File Information: %s", path))
+	fmt.Println()
+	if name, ok := info["filename"].(string); ok {
+		formatter.PrintKeyValue("Name", name)
+	}
+	if size, ok := info["size"].(float64); ok {
+		formatter.PrintKeyValue("Size", fmt.Sprintf("%d bytes", int(size)))
+	}
+	if ext, ok := info["extension"].(string); ok && ext != "" {
+		formatter.PrintKeyValue("Type", ext)
+	}
+}
+
 var filesInfoCmd = &cobra.Command{
 	Use:   "info <path>",
 	Short: "Get file information",
-	Long: `Returns file size and extension. Supports wildcards.
+	Long: `Returns file size and extension. With a wildcard, the device reports only the
+first file that matches.
 
 Example:
   c64u files info /usb0/games/*.d64`,
@@ -166,43 +189,7 @@ Example:
 		if jsonOut {
 			formatter.PrintData(resp.Data)
 		} else {
-			// Parse file info data
-			files, ok := resp.Data["files"].([]interface{})
-			if !ok || len(files) == 0 {
-				formatter.Info("No files found")
-				return
-			}
-
-			formatter.PrintHeader(fmt.Sprintf("File Information: %s", path))
-			fmt.Println()
-
-			for _, fileData := range files {
-				fileMap, ok := fileData.(map[string]interface{})
-				if !ok {
-					continue
-				}
-
-				// File name is the key
-				for fileName, fileInfo := range fileMap {
-					info, ok := fileInfo.(map[string]interface{})
-					if !ok {
-						continue
-					}
-
-					formatter.PrintHeader(fileName)
-					fmt.Println()
-
-					if size, ok := info["size"].(float64); ok {
-						formatter.PrintKeyValue("Size", fmt.Sprintf("%d bytes", int(size)))
-					}
-
-					if ext, ok := info["extension"].(string); ok && ext != "" {
-						formatter.PrintKeyValue("Type", ext)
-					}
-
-					fmt.Println()
-				}
-			}
+			printFileInfo(path, resp.Data)
 		}
 	},
 }

@@ -15,7 +15,7 @@ import (
 
 // File Manipulation API
 
-// FilesInfo returns file size and extension (supports wildcards)
+// FilesInfo returns file size and extension (with a wildcard, of the first match)
 func (c *Client) FilesInfo(path string) (*Response, error) {
 	endpoint := fmt.Sprintf("/v1/files/%s:info", path)
 	return c.Get(endpoint, nil)

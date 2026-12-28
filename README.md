@@ -40,6 +40,8 @@ The boot is shown at four times its speed.*
 
 **Fixed**
 
+- `c64u files info` and `c64u fs cat` print the file information. They reported "No files found" and
+  "No file information available" for every file; only `--json` worked.
 - The command reference of the `c64u-cli` skill lacked `--ip`, `--tui` and `--bus-id`, and the
   arguments of `drives softiec bus-id` and `root`.
 
@@ -854,7 +856,7 @@ convenience `c64u drives on softiec` and `off` are routed the same way.
 #### File Operations
 
 ```bash
-c64u files info <path>                         # File info (wildcards supported)
+c64u files info <path>                         # File info; with a wildcard, of the first match
 c64u files create-d64 <path> [--tracks N] [--name NAME]
 c64u files create-d71 <path> [--name NAME]
 c64u files create-d81 <path> [--name NAME]
