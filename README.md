@@ -21,8 +21,27 @@ The boot is shown at four times its speed.*
 - **Debug Logging**: Built-in debug mode for troubleshooting
 - **Cross-Platform**: Builds for macOS, Linux, and Windows
 - **Easy Integration**: Works seamlessly with c64.nvim, VSCode, and scripts
-- **Agent Skills**: Portable C64 knowledge packs for AI coding agents — Claude Code, opencode, pi, Hermes and others
+- **Agent Skills**: C64 and `c64u` knowledge for AI coding agents, installed with `c64u skill setup` — Claude Code, Codex CLI, opencode, pi and others
 - **Ultimate Wedge**: A cartridge that adds directory, load, save, copy, text-viewing, disk-mount, memory-dump and REU-image commands to stock BASIC, straight onto the Ultimate filesystem
+
+## What's New in v1.3.0
+
+**Added**
+
+- **`c64u skill setup` installs the agent skills** for Claude Code, Codex CLI, opencode and pi. The
+  skills are part of `c64u` now: an agent gets a short pointer and reads the content with
+  `c64u skill show`, so updating `c64u` updates the skills. `skill status` shows what is installed,
+  `skill remove` takes it away again. If you unpacked the skills from a release archive before, run
+  `c64u skill setup --replace` once; see [With AI Coding Agents](#with-ai-coding-agents).
+- The `c64u-cli` skill lists the commands with a lasting effect and explains how to have an agent
+  ask before running them, or how to block them. Everything stays allowed by default.
+- The `c64u-cli` skill names the version it was written for, points to `--help` for the rest, and
+  tells an agent to look at the device's state before it repeats a command that timed out.
+
+**Fixed**
+
+- The command reference of the `c64u-cli` skill lacked `--ip`, `--tui` and `--bus-id`, and the
+  arguments of `drives softiec bus-id` and `root`.
 
 ## What's New in v1.2.3
 
@@ -220,6 +239,9 @@ mv c64u c64u-video ~/.local/bin/
 
 # Verify installation
 c64u version
+
+# Optional: let your AI coding agent use it
+c64u skill setup
 ```
 
 **Windows:**
@@ -854,7 +876,7 @@ c64u fs mkdir <path>
 c64u fs rm <path>
 c64u fs mv <source> <dest>
 c64u fs cp <source> <dest>
-c64u fs cat <path>
+c64u fs cat <path>                             # File information, not the contents
 c64u fs servers                                # Remote FTP servers under /ftp/<alias>/
 c64u fs servers add nas 192.168.1.20 --user c64 --server-password secret --folder /c64
 c64u fs servers remove nas
@@ -907,6 +929,17 @@ c64u --host c64u-two.local config save-to-flash                   # keep it
 id. Both commands send only what differs, read the output of `export` as well as the flat
 format of `set-multiple`, and report settings the device does not know instead of stopping.
 
+#### Agent Skills
+
+```bash
+c64u skill setup [--replace]                   # Install the skills for your user account
+c64u skill status                              # What is installed, and where
+c64u skill remove                              # Remove what setup installed
+c64u skill show <skill> [file]                 # Print a skill: c64u-cli or c64-knowledge
+```
+
+See [With AI Coding Agents](#with-ai-coding-agents). None of them needs a device.
+
 ## Project Structure
 
 ```text
@@ -927,6 +960,7 @@ tools/c64u/
 │   ├── output/        # Output formatting
 │   ├── petscii/       # ASCII to PETSCII conversion for keyboard injection
 │   ├── remoteftp/     # Remote FTP servers the device mounts under /ftp
+│   ├── skill/         # Installs the agent skills embedded in the binary
 │   ├── softiec/       # SoftIEC drive: settings, directory, saved partitions
 │   ├── tui/           # Interactive terminal UI (Bubble Tea)
 │   ├── video/         # Video stream window, keyboard/joystick/mouse (Ebitengine)
@@ -937,6 +971,7 @@ tools/c64u/
 └── Makefile
 
 skills/                # Agent Skills knowledge packs (see skills/README.md)
+├── embed.go           # Embeds the skills into c64u
 ├── c64-knowledge/     # C64 hardware, 6502, graphics, disk formats, toolchain
 │   ├── SKILL.md       # Entry point: frontmatter and routing table
 │   ├── references/    # One quickref per topic, loaded on demand
@@ -974,9 +1009,9 @@ c64u runners run-prg-upload program.prg
 
 ### With AI Coding Agents
 
-`skills/` contains knowledge packs in the [Agent Skills](https://agentskills.io/) open format,
-so a coding agent gives grounded answers on register addresses and bit layouts instead of
-plausible guesses:
+`c64u` carries two knowledge packs in the [Agent Skills](https://agentskills.io/) open format, so a
+coding agent gives grounded answers on register addresses and bit layouts instead of plausible
+guesses:
 
 - **`c64-knowledge`** — memory map and banking, VIC-II, CIA, SID, PETSCII and screen codes,
   6502 opcodes with cycle counts, graphics and bitmap formats, disk image layout, BASIC
@@ -984,32 +1019,32 @@ plausible guesses:
 - **`c64u-cli`** — driving the device from the command line: every command, workflows that end
   in a verification step, and the limits of DMA and keystroke injection
 
-The format is portable across agents; only the discovery directory differs per tool. No
-harness-specific directory is tracked here, so point yours at the checkout once — one link under
-`.agents/skills/` covers Codex CLI, opencode and pi together:
+Install them for your user account, in `~/.claude/skills` for Claude Code and `~/.agents/skills` for
+Codex CLI, opencode and pi:
 
 ```sh
-mkdir -p .agents/skills
-ln -s ../../skills/c64-knowledge .agents/skills/c64-knowledge
-ln -s ../../skills/c64u-cli      .agents/skills/c64u-cli
+c64u skill setup
 ```
 
-Claude Code reads `.claude/skills/` instead; the same two links go there.
+This installs a pointer; the content comes from `c64u skill show` and always matches the installed
+`c64u`. The agent needs `c64u` on its PATH and has to be allowed to run it.
 
-To install them user-wide instead, take the archive from any release:
+**Coming from v1.2.3 or older?** Skills unpacked from a release archive keep working but do not
+follow updates. `setup` leaves them alone and says so; this replaces them, including any changes you
+made to them:
 
-```bash
-curl -L -o skills.tar.gz \
-  https://github.com/cybersorcerer/c64u/releases/latest/download/c64u-skills.tar.gz
-mkdir -p ~/.agents/skills
-tar xzf skills.tar.gz -C ~/.agents/skills
+```sh
+c64u skill setup --replace
 ```
 
-ChatGPT takes a zip upload in Settings instead of a directory — use the per-skill archive
-`c64-knowledge.zip` from the same release.
+It replaces symlinks to a clone as well, but never touches what they point to. To work on the
+skills themselves, keep the symlinks.
 
-See [skills/README.md](skills/README.md) for the per-tool directory table, the Hermes
-configuration, and how to verify or package the skills yourself.
+**Without `c64u` on the machine**, or for agents `setup` does not know, take the archives of a
+[release](https://github.com/cybersorcerer/c64u/releases/latest): `c64u-skills.tar.gz` or `.zip` for
+a skills directory, `c64-knowledge.zip` for the upload in ChatGPT's Settings.
+[skills/README.md](skills/README.md) has the directories per tool, the Hermes configuration, and how
+to verify or package the skills yourself.
 
 An agent using the skills may run every `c64u` command by default.
 [restrictions.md](skills/c64u-cli/references/restrictions.md) lists the commands with a lasting
@@ -1028,14 +1063,17 @@ make lint      # Run linter (fetches golangci-lint)
 
 ## Releasing
 
-The version `c64u version` reports comes from `RELEASE` in the Makefile. Bump it
-first, then tag — GoReleaser takes its own version from the tag.
+A local build takes its version from `RELEASE` in the Makefile, the release workflow from the
+tag. Bump `RELEASE` first, then tag.
 
 ```bash
-# 1. Bump RELEASE in tools/c64u/Makefile, commit it
+# 1. Bump RELEASE in tools/c64u/Makefile and the version in skills/c64u-cli/SKILL.md,
+#    add a "What's New" section to this file, check, commit
+make -C tools/c64u build test lint
+make -C skills check
 # 2. Tag and push
-git tag v0.9.1
-git push origin v0.9.1
+git tag v1.3.0
+git push origin v1.3.0
 # 3. Once the Release workflow has created the release
 make -C tools/c64u release-assets
 ```

@@ -159,7 +159,7 @@ c64u runners modplay-upload   <local-file>
 
 ```
 c64u fs ls [path]
-c64u fs cat <path>
+c64u fs cat <path>                             # file information, not the contents
 c64u fs cp <source> <destination>
 c64u fs mv <source> <destination>
 c64u fs rm <path>
@@ -347,3 +347,15 @@ c64u ui                       # full-screen terminal UI; no 1.2.1 additions yet 
                               # --disasm, restore/import, per-category flash, unlink, heap)
 c64u completion <shell>       # bash | zsh | fish | powershell
 ```
+
+## Agent skills
+
+```
+c64u skill setup [--replace]        # install these skills; --replace also over copies and symlinks
+c64u skill status                   # what is installed in ~/.claude/skills and ~/.agents/skills
+c64u skill remove                   # remove what setup installed
+c64u skill show <skill> [file]      # print SKILL.md or one file, e.g. references/limits.md
+```
+
+`setup` installs a pointer to `skill show`, so the content always belongs to the installed `c64u`.
+It never touches a different skill that has the same name, and then exits with 1.

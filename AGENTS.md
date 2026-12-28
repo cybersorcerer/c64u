@@ -34,6 +34,9 @@ Currently available:
 | `skills/c64-knowledge` | Writing, reviewing or debugging C64 code in BASIC or 6502 assembly; picking register addresses or bit values; counting cycles; converting text to screen codes or images to bitmaps; computing SID frequencies |
 | `skills/c64u-cli` | Driving the device from the command line; verifying that a program did what it should; a `c64u` command not behaving as expected |
 
+They are embedded into the `c64u` binary for `c64u skill`, so a change to them needs a rebuild to
+show up there.
+
 Each skill's `SKILL.md` carries a routing table. Read the one reference file that covers your
 question rather than the whole directory - they are written to be independent.
 

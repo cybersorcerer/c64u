@@ -4,6 +4,10 @@ Knowledge packs for C64 development, written to the [Agent Skills][spec] open fo
 plain Markdown and plain assembler source with no harness-specific syntax, so the same files work
 in Claude Code, opencode, pi, Hermes, Codex CLI, Cursor and anything else that reads the format.
 
+To use them, run `c64u skill setup` (from v1.3.0 on): it installs both skills for your user account,
+and they follow every update of `c64u`. The rest of this page is about how they are built and the
+other ways to install them.
+
 [spec]: https://agentskills.io/
 
 ## Layout
@@ -12,11 +16,14 @@ in Claude Code, opencode, pi, Hermes, Codex CLI, Cursor and anything else that r
 skills/
   README.md                    this file
   Makefile                     make check / make dist
+  embed.go, go.mod             embeds the skills into the c64u binary
   c64-knowledge/
     SKILL.md                   entry point: frontmatter + routing table
     references/*.md            one self-contained quickref per topic
     examples/*.asm             runnable source, built rather than read
     Makefile                   make check - assembles every example
+  c64u-cli/                    same layout, without examples
+    check.sh                   make check - compares the reference with the CLI
 ```
 
 `SKILL.md` starts with YAML frontmatter carrying two required fields:
@@ -107,7 +114,31 @@ Codex exposes discovered skills through `/skills`, and they can be invoked expli
 
 ### Installing into a user-level directory
 
-Pick the directory your harness reads from the table above, then use one of these.
+**With `c64u`** - for Claude Code, Codex CLI, opencode and pi:
+
+```sh
+c64u skill setup             # ~/.claude/skills (when ~/.claude exists) and ~/.agents/skills
+c64u skill status            # what is installed
+c64u skill remove            # takes away what setup installed, nothing else
+```
+
+`setup` writes a short `SKILL.md` that sends the agent to `c64u skill show <skill> [file]`. The
+content is embedded in the binary, so it cannot be older or newer than the commands it describes.
+What it finds already installed:
+
+| Found | `setup` | `setup --replace` |
+|---|---|---|
+| its own pointer | brings it up to date | same |
+| a full copy from a release archive | leaves it, says so | replaces it, changes to it are lost |
+| a symlink | leaves it, says so | replaces the link, not what it points to |
+| a different skill with the same name | leaves it, exit code 1 | same |
+
+In Claude Code a skill in `~/.claude/skills` wins over one with the same name in a project's
+`.claude/skills`. When you edit the skills in a checkout, put symlinks to it in both places, or the
+installed pointer hides your changes.
+
+For anything else, pick the directory your harness reads from the table above, then use one of
+these.
 
 **From a release archive** - no clone, no toolchain:
 
@@ -143,6 +174,7 @@ skills is ambiguous for a per-skill upload. Build them locally with `make -C ski
 git clone https://github.com/cybersorcerer/c64u.git
 mkdir -p ~/.agents/skills
 ln -s "$PWD/c64u/skills/c64-knowledge" ~/.agents/skills/c64-knowledge
+ln -s "$PWD/c64u/skills/c64u-cli"      ~/.agents/skills/c64u-cli
 ```
 
 **For Hermes**, add the clone to `~/.hermes/config.yaml` instead of copying:

@@ -148,18 +148,20 @@ jobs:
           body: |
             ### Agent skills
 
-            `c64u-skills.tar.gz` and `c64u-skills.zip` contain the C64 knowledge
-            skills in the [Agent Skills](https://agentskills.io/) format, usable
-            from Claude Code, Codex CLI, opencode, pi, Hermes, ChatGPT and other
-            compatible agents:
+            `c64u` carries the C64 knowledge skills in the
+            [Agent Skills](https://agentskills.io/) format. Install them for
+            Claude Code, Codex CLI, opencode and pi:
 
             ```sh
-            mkdir -p ~/.agents/skills
-            tar xzf c64u-skills.tar.gz -C ~/.agents/skills
+            c64u skill setup
             ```
 
-            For ChatGPT, upload the per-skill archive `c64-knowledge.zip` in
-            Settings instead.
+            Skills unpacked from the archive of an older release do not follow
+            updates; `c64u skill setup --replace` replaces them.
+
+            `c64u-skills.tar.gz` and `c64u-skills.zip` contain the same skills
+            for Hermes and other compatible agents. For ChatGPT, upload the
+            per-skill archive `c64-knowledge.zip` in Settings.
 
             See [skills/README.md](https://github.com/cybersorcerer/c64u/blob/main/skills/README.md)
             for per-tool directories and other install methods.
