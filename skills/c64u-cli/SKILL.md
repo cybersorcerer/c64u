@@ -23,7 +23,7 @@ For C64 hardware questions - register addresses, screen codes, SID frequencies -
 | Why did my write not stick, why can't I control a game, why won't a stream start, what is U64-only | `references/limits.md` |
 | Which commands change something lasting, how can the user restrict what an agent may run | `references/restrictions.md` |
 
-Written for c64u v1.2.3. `c64u version` shows what is installed. Where the two differ, or a
+Written for c64u v1.3.0. `c64u version` shows what is installed. Where the two differ, or a
 command is not covered here, `c64u <command> --help` is right.
 
 ## Connecting

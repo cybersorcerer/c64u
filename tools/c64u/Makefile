@@ -7,7 +7,7 @@
 # It no longer comes from `git describe`, which reported the last tag plus a
 # commit count (v0.8.1-42-g38f783c) rather than the version being worked on.
 # The commit is reported separately, so a build stays identifiable either way.
-RELEASE := v1.2.3
+RELEASE := v1.3.0
 DIRTY := $(shell git diff --quiet HEAD 2>/dev/null || echo "-dirty")
 VERSION := $(RELEASE)$(DIRTY)
 COMMIT := $(shell git rev-parse --short HEAD 2>/dev/null || echo "none")
@@ -43,7 +43,7 @@ all: build
 .PHONY: build
 build: $(BUILD_DIR)/$(BINARY_NAME) $(BUILD_DIR)/$(VIDEO_NAME)
 
-$(BUILD_DIR)/$(BINARY_NAME): $(GO_FILES) Makefile
+$(BUILD_DIR)/$(BINARY_NAME): $(GO_FILES) $(SKILL_FILES) Makefile
 	@echo "Building $(BINARY_NAME) $(VERSION)..."
 	@mkdir -p $(BUILD_DIR)
 	@test -d ./cmd/c64u || (echo "Error: ./cmd/c64u directory not found" && exit 1)
